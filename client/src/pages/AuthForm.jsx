@@ -36,7 +36,12 @@ export default function AuthForm({ mode, onAuth }) {
       const { data } = await api.post(`/api/auth/${mode}`, payload);
       onAuth(data.user);
     } catch (requestError) {
-      setError(requestError.response?.data?.message || "Unable to connect. Please try again.");
+      const status = requestError.response?.status;
+      setError(
+        status === 502 || status === 503
+          ? "The API is unavailable. Check that the backend is running."
+          : requestError.response?.data?.message || "Unable to connect. Please try again.",
+      );
     } finally {
       setLoading(false);
     }

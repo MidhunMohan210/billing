@@ -23,3 +23,35 @@ The login-to-registration link navigated correctly, the mobile registration page
 The intervening white-shell VR design was replaced with the old split-screen design at the user's request. The final source and implementation comparison shows matching desktop composition. A narrow screenshot initially appeared scaled during viewport transition; reloading at 390 × 844 confirmed the responsive layout.
 
 final result: passed
+
+---
+
+# Retail workspace design QA
+
+- Source visual truth: `design-qa/retail-reference.png` (3024 × 1724 pixels), supplied pharmacy UI screenshot.
+- Implementation: `design-qa/retail-desktop-final.jpg` (1692 × 965 captured pixels) from the temporary authenticated UI preview. Browser CSS viewport: 1862 × 1062; screenshot capture scaled both dimensions by about 0.909.
+- Combined comparison: `design-qa/retail-comparison.jpg`; the source was resized to the captured implementation dimensions for a same-state layout comparison.
+- Mobile check: `design-qa/retail-mobile.jpg` at a 390 × 844 CSS viewport.
+- State: Masters → Company, no company data in the current API. The source has populated pharmacy records; the implementation intentionally shows an empty retail company table. A temporary development preview route was removed after capture.
+
+## Findings
+
+No actionable P0, P1, or P2 differences remain in the shared layout. The source's populated rows, pharmacy-specific fields, company creation button, and active transaction controls are outside the current UI-only scope and were not represented as working features.
+
+- Typography: compact system sans text, uppercase headings, muted descriptions, and dense navigation follow the source hierarchy. The product name and module copy use Retail Billing terminology.
+- Spacing and layout: the dark header, 65px icon rail, 68px module bar, content inset, and full-width table align closely with the source. The final table starts near the same vertical position and extends toward the viewport bottom.
+- Colors: navy header and rail, teal active states, soft blue-gray borders, striped table rows, and white content reproduce the reference palette.
+- Image and icons: the source logo was replaced with the existing Lucide receipt icon to keep Retail Billing branding independent. No source application assets or code were copied.
+- Content: master names follow the finalized V1 specification. Units are read-only constants. Company and branch selectors have honest empty states until authorized company data is available.
+- Interaction and responsiveness: the Masters menu opened, the Units view displayed all 13 constants, the mobile rail opened, and no horizontal body overflow occurred at 390px. Browser error logs were empty.
+
+## Comparison history
+
+The first rendered pass placed the table too high above a short container and showed an API implementation notice in the product area. I removed the notice and extra eyebrow, and extended the table to the lower viewport. The final desktop comparison and mobile check showed no remaining shared-layout issue.
+
+## Follow-up polish
+
+- Replace the empty company state with authorized company records once the company API is implemented.
+- Add master forms and transaction screens when their frontend scope is approved; the current navigation intentionally keeps those sections at a shell state.
+
+final result: passed
