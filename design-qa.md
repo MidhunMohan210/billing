@@ -26,6 +26,30 @@ final result: passed
 
 ---
 
+# Flyout padding refinement QA
+
+- Source visual truth: `/var/folders/mr/42zm75xj0sq65jwx7t9xxl_m0000gn/T/codex-clipboard-72d20ea1-c56d-4584-8e32-59a6e61ddcf0.png` (3024 × 1724 pixels, equivalent to a 1512 × 862 @2x design reference).
+- Implementation: `design-qa/flyout-padding-final.jpg` (1512 × 862 pixels) at a 1512 × 862 CSS viewport.
+- Combined comparison: `design-qa/flyout-padding-comparison.jpg`.
+- State: Masters flyout open, desktop, light theme.
+
+## Findings
+
+No actionable P0, P1, or P2 differences remain for the requested spacing change.
+
+- The Masters flyout now has a generous outer inset, clearer heading separation, balanced row and column gaps, and padded menu items matching the reference rhythm.
+- Both columns remain aligned, all labels stay on one line, and the active state remains readable.
+- The Workspace flyout uses the same increased outer padding and adds space between the company and branch controls without changing behavior.
+- Colors, icon style, typography hierarchy, navigation, and responsive behavior remain consistent with the existing application.
+
+## Comparison history
+
+The first pass increased padding but left the columns too narrow, causing Payment Account to wrap. The flyout was widened and column spacing adjusted; the final capture shows every label on one line with the requested breathing room.
+
+final result: passed
+
+---
+
 # Retail workspace design QA
 
 - Source visual truth: `design-qa/retail-reference.png` (3024 × 1724 pixels), supplied pharmacy UI screenshot.
