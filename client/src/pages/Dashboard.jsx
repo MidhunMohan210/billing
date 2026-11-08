@@ -26,12 +26,50 @@ const masterColumns = {
   units: [{ key: "name", label: "Unit" }, { key: "code", label: "Code" }],
 };
 
+const SAMPLE_COMPANIES = [
+  {
+    id: "acme-retail",
+    company_name: "Acme Retail",
+    business_type: "General Retail",
+    phone: "+91 98765 41001",
+    is_active: true,
+    branches: [
+      { id: "acme-main", branch_name: "Main Branch", is_default: true },
+      { id: "acme-city", branch_name: "City Centre" },
+      { id: "acme-north", branch_name: "North Outlet" },
+    ],
+  },
+  {
+    id: "bluebird-textiles",
+    company_name: "Bluebird Textiles",
+    business_type: "Textile & Clothing",
+    phone: "+91 98765 41002",
+    is_active: true,
+    branches: [
+      { id: "bluebird-main", branch_name: "Main Branch", is_default: true },
+      { id: "bluebird-market", branch_name: "Market Road" },
+    ],
+  },
+  {
+    id: "greenmart-grocery",
+    company_name: "GreenMart Grocery",
+    business_type: "Grocery",
+    phone: "+91 98765 41003",
+    is_active: true,
+    branches: [
+      { id: "greenmart-main", branch_name: "Main Branch", is_default: true },
+      { id: "greenmart-east", branch_name: "East Junction" },
+      { id: "greenmart-lakeside", branch_name: "Lakeside" },
+    ],
+  },
+];
+
 function PageHeading({ icon: Icon, eyebrow, title, description, action }) {
   return (
     <div className="page-heading">
       <div>
         {eyebrow && <p className="page-eyebrow">{eyebrow}</p>}
-        <h1><Icon size={26} strokeWidth={2} aria-hidden="true" />{title}</h1>
+        <h1><Icon size={23} strokeWidth={2} aria-hidden="true" />{title}</h1>
         <p className="page-description">{description}</p>
       </div>
       {action}
@@ -42,14 +80,12 @@ function PageHeading({ icon: Icon, eyebrow, title, description, action }) {
 export default function Dashboard({ user, onLogout }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const [companyId, setCompanyId] = useState("");
-  const [branchId, setBranchId] = useState("");
+  const [companyId, setCompanyId] = useState(SAMPLE_COMPANIES[0].id);
+  const [branchId, setBranchId] = useState(SAMPLE_COMPANIES[0].branches.find((branch) => branch.is_default).id);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
 
-  // The current auth response has no memberships. These inputs accept company
-  // context when the frontend is later connected to an authorized company API.
-  const companies = Array.isArray(user.companies) ? user.companies : [];
+  const companies = SAMPLE_COMPANIES;
   const selectedCompany = companies.find((company) => String(company._id ?? company.id) === companyId) ?? companies[0];
   const branches = Array.isArray(selectedCompany?.branches) ? selectedCompany.branches : [];
   const selectedBranch = branches.find((branch) => String(branch._id ?? branch.id) === branchId) ?? branches.find((branch) => branch.is_default) ?? branches[0];
@@ -63,7 +99,9 @@ export default function Dashboard({ user, onLogout }) {
 
   function selectCompany(value) {
     setCompanyId(value);
-    setBranchId("");
+    const company = companies.find((item) => item.id === value);
+    const defaultBranch = company?.branches.find((branch) => branch.is_default) ?? company?.branches[0];
+    setBranchId(defaultBranch?.id ?? "");
   }
 
   async function logout() {
@@ -118,7 +156,7 @@ export default function Dashboard({ user, onLogout }) {
             description={section === "dashboard" ? "Choose a company and branch to work in your retail workspace." : `${moduleItem.label} is part of the planned navigation. Its detailed screen has not been finalized yet.`}
           />
           <div className="workspace-card">
-            <div className="workspace-icon"><LayoutDashboard size={25} strokeWidth={1.8} /></div>
+            <div className="workspace-icon"><LayoutDashboard size={23} strokeWidth={1.8} /></div>
             <h2>{section === "dashboard" ? "Your workspace is ready" : `${moduleItem.label} workspace`}</h2>
             <p>{section === "dashboard" ? "Use Masters to review your V1 setup structure." : "The shared application layout is ready for this module."}</p>
             <Button variant="outline" onClick={() => navigate("/dashboard/masters/company")}>View masters</Button>

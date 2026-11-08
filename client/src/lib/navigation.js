@@ -24,6 +24,18 @@ export const MASTER_ITEMS = [
   { id: "units", label: "Units", title: "Units", description: "Standard units available to every company.", emptyName: "units" },
 ];
 
+export const TRANSACTION_ITEMS = [
+  { id: "sales", label: "Sales", description: "Create and review invoices" },
+  { id: "purchase", label: "Purchase", description: "Record supplier purchases" },
+  { id: "sales-return", label: "Sales Return", description: "Review returned sales" },
+  { id: "purchase-return", label: "Purchase Return", description: "Review purchase returns" },
+  { id: "receipt", label: "Receipt", description: "Record incoming payments" },
+  { id: "payment", label: "Payment", description: "Record outgoing payments" },
+];
+
+// No individual report routes exist in V1 yet.
+export const REPORT_ITEMS = [];
+
 export const UNITS = [
   ["Pieces", "PCS"], ["Kilogram", "KG"], ["Gram", "GM"], ["Litre", "LTR"],
   ["Millilitre", "ML"], ["Meter", "MTR"], ["Centimeter", "CM"], ["Box", "BOX"],

@@ -49,19 +49,19 @@ export default function AuthForm({ mode, onAuth }) {
 
   return (
     <main className="min-h-dvh bg-[#08111f]">
-      <div className="grid min-h-dvh w-full grid-rows-[230px_1fr] md:grid-cols-[52%_48%] md:grid-rows-1">
-        <section className="relative flex min-h-[230px] flex-col justify-between overflow-hidden p-7 text-white sm:p-10 md:min-h-dvh md:p-12" aria-label="Retail Billing introduction">
+      <div className="grid min-h-dvh w-full grid-rows-[207px_1fr] md:grid-cols-[52%_48%] md:grid-rows-1">
+        <section className="relative flex min-h-[207px] flex-col justify-between overflow-hidden p-7 text-white sm:p-10 md:min-h-dvh md:p-12" aria-label="Retail Billing introduction">
           <img src="/images/auth-building.png" alt="" className="absolute inset-0 h-full w-full object-cover object-center" />
           <div className="absolute inset-0 bg-[#061120]/35" aria-hidden="true" />
           <div className="relative flex items-center gap-2.5 text-sm font-semibold tracking-tight">
-            <span className="flex size-8 items-center justify-center rounded-md bg-white text-[#102038]"><ReceiptText size={18} strokeWidth={2.25} /></span>
+            <span className="flex size-8 items-center justify-center rounded-md bg-white text-[#102038]"><ReceiptText size={16} strokeWidth={2.25} /></span>
             <span>Retail Billing</span>
           </div>
-          <div className="relative max-w-[440px]">
+          <div className="relative max-w-[396px]">
             <h2 className="text-[clamp(1.65rem,3vw,2.65rem)] font-semibold leading-[1.12] tracking-[-0.04em]">
               Smarter billing.<br />Smoother business.
             </h2>
-            <p className="mt-4 max-w-[360px] text-sm leading-6 text-white/75">
+            <p className="mt-4 max-w-[324px] text-sm leading-6 text-white/75">
               Keep sales simple and stay focused on the people behind every purchase.
             </p>
             <span className="mt-6 block h-0.5 w-8 rounded-full bg-white" aria-hidden="true" />
@@ -69,7 +69,7 @@ export default function AuthForm({ mode, onAuth }) {
         </section>
 
         <section className="flex items-center justify-center bg-white px-7 py-10 sm:px-12 md:px-9 lg:px-14" aria-label={registering ? "Registration" : "Login"}>
-          <div className="w-full max-w-[365px]">
+          <div className="w-full max-w-[329px]">
             <h1 className="text-[2rem] font-semibold leading-tight tracking-[-0.045em] text-[#171717]">
               {registering ? "Create your account" : "Welcome Back!"}
             </h1>
@@ -97,7 +97,7 @@ export default function AuthForm({ mode, onAuth }) {
                 <div className="relative">
                   <Input id="password" name="password" type={showPassword ? "text" : "password"} autoComplete={registering ? "new-password" : "current-password"} placeholder="Enter your password" required minLength={registering ? 8 : undefined} value={form.password} onChange={update} className="h-11 border-[#e7e7e7] pr-11 text-sm placeholder:text-[#b5b5b5]" />
                   <button type="button" onClick={() => setShowPassword((current) => !current)} className="absolute inset-y-0 right-3 flex items-center text-[#8f8f8f] hover:text-[#242424]" aria-label={showPassword ? "Hide password" : "Show password"}>
-                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </div>
               </div>
