@@ -112,7 +112,7 @@ html {
   background: var(--rail);
   border-right: 1px solid rgba(255,255,255,.1);
 }
-.rail-brand, .rail-link, .rail-action, .mobile-menu {
+.rail-brand, .rail-link, .mobile-menu {
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -120,8 +120,7 @@ html {
 .rail-brand { width: var(--rail-width); height: var(--header-height); color: #fff; background: transparent; border: 0; }
 .rail-brand img { width: 27px; height: 27px; object-fit: contain; filter: brightness(0) invert(1); }
 .rail-links { display: grid; gap: 0; padding-top: 8px; }
-.rail-action { width: 39px; height: 39px; margin: 0 auto 11px; border-radius: 8px; color: #fff; background: var(--teal); }
-.rail-action:hover, .new-sale-button:hover { background: #0b9f8d; }
+.new-sale-button:hover { background: #0b9f8d; }
 .rail-link { width: var(--rail-width); height: 59px; color: #bfd1e7; border: 1px solid rgba(255,255,255,.1); border-left: 0; }
 .rail-link:hover, .rail-link.is-active { color: #fff; background: rgba(255,255,255,.07); }
 .app-main { min-width: 0; }
@@ -149,11 +148,12 @@ html {
 .profile-trigger { display: flex; align-items: center; gap: 10px; color: #f6f8fb; font-weight: 650; cursor: pointer; }
 .avatar { width: 33px; height: 33px; display: grid; place-items: center; border-radius: 50%; background: #e4ebf4; color: #32435b; font-size: 11px; font-weight: 800; }
 .profile-name { max-width: 135px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.header-signout { margin-left: 12px; white-space: nowrap; color: #d3dce7; font-weight: 600; cursor: pointer; }
-.header-signout:hover { color: #fff; }
 .profile-menu { position: absolute; top: 44px; right: 0; z-index: 50; width: 221px; padding: 7px; border: 1px solid var(--line); border-radius: 7px; background: #fff; box-shadow: 0 11px 32px #142d4d2b; color: var(--ink); }
-.profile-menu-user { display: flex; align-items: center; gap: 7px; padding: 9px 8px; overflow: hidden; font-size: 11px; color: var(--muted-ink); text-overflow: ellipsis; }
-.profile-menu button { width: 100%; padding: 9px; text-align: left; border-radius: 5px; font-weight: 600; }
+.profile-menu-profile { display: flex; align-items: center; gap: 9px; padding: 9px 8px 11px; border-bottom: 1px solid #e8edf2; color: #52677f; }
+.profile-menu-profile > span { min-width: 0; display: grid; gap: 2px; }
+.profile-menu-profile strong { color: #173454; font-size: 12px; }
+.profile-menu-profile small { overflow: hidden; color: var(--muted-ink); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.profile-menu button { width: 100%; display: flex; align-items: center; gap: 8px; margin-top: 5px; padding: 9px; color: #314a66; text-align: left; border-radius: 5px; font-weight: 600; }
 .profile-menu button:hover { background: #f0f5f9; }
 .profile-menu p { padding: 7px 9px; color: #ba382a; font-size: 11px; }
 .mobile-menu { display: none; color: #fff; }
@@ -169,8 +169,6 @@ html {
 .module-chevron { padding: 3px 9px 0 0; }
 .module-link:hover, .module-chevron:hover { color: var(--teal-dark); }
 .nav-actions { display: flex; align-items: center; gap: 9px; margin-left: auto; padding-left: 9px; background: #fff; }
-.notification-button { width: 41px; height: 42px; display: grid; place-items: center; color: #6681a3; border: 1px solid var(--line); border-radius: 5px; }
-.notification-button:disabled { opacity: .65; }
 .new-sale-button { height: 42px; display: flex; align-items: center; gap: 4px; padding: 0 15px; border-radius: 5px; background: var(--teal); color: #fff; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 5px #142d4d1f; cursor: pointer; }
 .new-sale-button:disabled { cursor: not-allowed; }
 .new-sale-button:disabled:hover { background: var(--teal); }
@@ -219,13 +217,12 @@ html {
   .icon-rail, .rail-brand, .rail-link { width: var(--rail-width); }
   .rail-link { height: 52px; }
   .brand-name { font-size: 12px; }
-  .header-divider, .profile-name, .header-signout { display: none; }
+  .header-divider, .profile-name { display: none; }
   .workspace-summary-item span { max-width: 95px; }
   .module-nav { height: 53px; }
   .modules-label { display: none; }
   .module-link { font-size: 12px; }
   .nav-actions { padding-left: 4px; }
-  .notification-button { display: none; }
   .new-sale-button { height: 35px; padding: 0 9px; font-size: 11px; }
   .masters-menu { top: 50px; left: 9px; }
   .page-content { min-height: calc(100dvh - 114px); padding: 27px 23px; }
