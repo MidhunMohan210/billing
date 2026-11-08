@@ -26,6 +26,53 @@ final result: passed
 
 ---
 
+# Workspace switcher design QA
+
+- Source visual truth: `design-qa/workspace-switcher-reference.png` (1328 × 276 pixels; component crop supplied by the user).
+- Browser-rendered implementation: `design-qa/workspace-switcher-implementation.png` (1512 × 805 pixels at a 1512 × 805 CSS viewport and browser density 1).
+- Combined focused comparison: `design-qa/workspace-switcher-comparison.png` (source plus the 612 × 212 implementation region proportionally scaled to 276 pixels high).
+- State: Workspace flyout open, Company picker open, Acme Retail selected.
+
+## Findings
+
+No actionable P0, P1, or P2 differences remain.
+
+- Typography: the existing Inter-based stack, compact size, and semibold labels retain the reference hierarchy while matching the application's established density.
+- Spacing and layout: the Context heading, two switch rows, aligned icons, chevrons, floating selection card, subtle radii, and restrained shadows match the source. The picker opens on the right because the permanent sidebar occupies the source's left-side space.
+- Colors: white surfaces, deep navy copy, slate icons, neutral selected-row fill, and a limited teal active accent follow both the reference and existing tokens.
+- Image quality: no raster imagery is involved. Existing Lucide icons are used consistently; there are no placeholders or custom-drawn assets.
+- Copy: Context, Switch Company, Switch Branch, and Select Company/Branch accurately describe the interaction.
+
+## Full-view comparison evidence
+
+The implementation screenshot confirms that both cards overlay the page without resizing the sidebar or content. The source is a component-only crop, so page-level composition outside the switcher was not treated as a comparable surface.
+
+## Focused region comparison evidence
+
+`workspace-switcher-comparison.png` places the source and normalized implementation in one image. The menu hierarchy, row treatment, icon placement, chevrons, and selector card align visibly. The selector's right-side placement is an intentional adaptation to the left navigation rail.
+
+## Interaction and responsive checks
+
+- Workspace icon opens and closes the Context flyout.
+- Switch Company opens the company card and updates the header immediately.
+- Switching company selects its default branch.
+- Switch Branch lists only branches for the selected company.
+- Selecting an option closes the nested picker while preserving the main Context menu.
+- The nested picker stacks inside the flyout at the existing small-screen breakpoint.
+- Browser console errors checked: none.
+
+## Comparison history
+
+The initial browser comparison found no P0/P1/P2 visual issues, so no blocking visual iteration was required.
+
+## Follow-up polish
+
+- [P3] The reference uses a dot for the current company; the implementation uses a checkmark because multiple choices are visible at once.
+
+final result: passed
+
+---
+
 # Flyout padding refinement QA
 
 - Source visual truth: `/var/folders/mr/42zm75xj0sq65jwx7t9xxl_m0000gn/T/codex-clipboard-72d20ea1-c56d-4584-8e32-59a6e61ddcf0.png` (3024 × 1724 pixels, equivalent to a 1512 × 862 @2x design reference).

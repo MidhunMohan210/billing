@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { BadgeIndianRupee, BarChart3, Bell, BriefcaseBusiness, Building2, ChevronDown, CircleUserRound, CreditCard, Layers3, LayoutDashboard, Menu, Package, Percent, Plus, ReceiptText, RotateCcw, Settings2, ShoppingBag, Store, Tags, Users, Wallet } from "lucide-react";
+import { BadgeIndianRupee, BarChart3, Bell, BriefcaseBusiness, Building2, Check, ChevronDown, ChevronRight, CircleUserRound, CreditCard, Layers3, LayoutDashboard, Menu, Package, Percent, Plus, ReceiptText, RotateCcw, Settings2, ShoppingBag, Store, Tags, Users, Wallet } from "lucide-react";
 import { MASTER_ITEMS, REPORT_ITEMS, TRANSACTION_ITEMS } from "@/lib/navigation";
 
 const MASTER_ICONS = { company: Building2, branch: Store, users: Users, category: Layers3, brand: Tags, tax: Percent, "price-level": BadgeIndianRupee, party: Users, "payment-account": Wallet };
@@ -10,26 +10,9 @@ function allowed(user, kind, id) {
   return !Array.isArray(list) || list.includes(id);
 }
 
-function ContextSelect({ id, label, icon: Icon, value, options, onChange, emptyLabel, getLabel }) {
-  return (
-    <label className="context-select" htmlFor={id}>
-      <span className="context-select-icon"><Icon size={15} aria-hidden="true" /></span>
-      <span className="context-select-content">
-        <span className="context-select-label">{label}</span>
-        <span className="context-select-control">
-          <select id={id} aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} disabled={!options.length}>
-            {!options.length && <option value="">{emptyLabel}</option>}
-            {options.map((option) => <option key={option._id ?? option.id} value={String(option._id ?? option.id)}>{getLabel(option)}</option>)}
-          </select>
-          <ChevronDown size={14} aria-hidden="true" />
-        </span>
-      </span>
-    </label>
-  );
-}
-
 export function AppShell({ user, companies, companyId, onCompanyChange, branches, branchId, onBranchChange, section, master, onNavigate, onLogout, loggingOut, logoutError, children }) {
   const [sidebarFlyout, setSidebarFlyout] = useState(null);
+  const [workspacePicker, setWorkspacePicker] = useState(null);
   const [flyoutTop, setFlyoutTop] = useState(160);
   const workspaceButtonRef = useRef(null);
   const mastersButtonRef = useRef(null);
@@ -45,9 +28,17 @@ export function AppShell({ user, companies, companyId, onCompanyChange, branches
     if (!sidebarFlyout) return;
     function closeOutside(event) {
       const activeButton = sidebarFlyout === "workspace" ? workspaceButtonRef.current : mastersButtonRef.current;
-      if (!activeButton?.contains(event.target) && !flyoutRef.current?.contains(event.target)) setSidebarFlyout(null);
+      if (!activeButton?.contains(event.target) && !flyoutRef.current?.contains(event.target)) {
+        setSidebarFlyout(null);
+        setWorkspacePicker(null);
+      }
     }
-    function closeEscape(event) { if (event.key === "Escape") setSidebarFlyout(null); }
+    function closeEscape(event) {
+      if (event.key === "Escape") {
+        setSidebarFlyout(null);
+        setWorkspacePicker(null);
+      }
+    }
     document.addEventListener("pointerdown", closeOutside);
     document.addEventListener("keydown", closeEscape);
     return () => { document.removeEventListener("pointerdown", closeOutside); document.removeEventListener("keydown", closeEscape); };
@@ -55,12 +46,14 @@ export function AppShell({ user, companies, companyId, onCompanyChange, branches
 
   function toggleSidebarFlyout(name, buttonRef) {
     if (sidebarFlyout !== name && buttonRef.current) setFlyoutTop(Math.max(70, Math.min(buttonRef.current.getBoundingClientRect().top, window.innerHeight - 135)));
+    setWorkspacePicker(null);
     setSidebarFlyout((current) => current === name ? null : name);
   }
 
   function go(module) {
     setTopMenu(null);
     setSidebarFlyout(null);
+    setWorkspacePicker(null);
     setMobileRailOpen(false);
     onNavigate(module === "masters" ? "/dashboard/masters/company" : `/dashboard/${module}`);
   }
@@ -68,6 +61,7 @@ export function AppShell({ user, companies, companyId, onCompanyChange, branches
   function goMaster(item) {
     setTopMenu(null);
     setSidebarFlyout(null);
+    setWorkspacePicker(null);
     setMobileRailOpen(false);
     onNavigate(`/dashboard/masters/${item}`);
   }
@@ -79,7 +73,9 @@ export function AppShell({ user, companies, companyId, onCompanyChange, branches
   return (
     <div className="app-shell">
       <aside className={`icon-rail ${mobileRailOpen ? "is-open" : ""}`} aria-label="Sidebar navigation">
-        <button className="rail-brand" type="button" onClick={() => go("dashboard")} aria-label="Retail Billing dashboard"><ReceiptText size={23} strokeWidth={2} /></button>
+        <button className="rail-brand" type="button" onClick={() => go("dashboard")} aria-label="Retail Billing dashboard">
+          <img src="/images/retail-billing-logo.png" alt="" />
+        </button>
         <div className="rail-links">
           {allowed(user, "module", "sales") && <button className="rail-action" type="button" onClick={() => go("sales")} aria-label="Sales" title="Sales"><Plus size={21} strokeWidth={2.6} /></button>}
           <button className={`rail-link ${section === "dashboard" ? "is-active" : ""}`} type="button" onClick={() => go("dashboard")} title="Dashboard" aria-label="Dashboard" aria-current={section === "dashboard" ? "page" : undefined}><LayoutDashboard size={19} /></button>
@@ -94,12 +90,35 @@ export function AppShell({ user, companies, companyId, onCompanyChange, branches
       </aside>
 
       {sidebarFlyout === "workspace" && <div id="workspace-flyout" ref={flyoutRef} className="workspace-flyout" style={{ top: flyoutTop }} aria-label="Workspace menu">
-        <div className="workspace-flyout-heading">Switch workspace</div>
-        <p className="workspace-flyout-description">Choose the company and branch you want to work in.</p>
-        <div className="workspace-selectors">
-          <ContextSelect id="company-switcher" label="Company" icon={Building2} value={companyId} options={companies} onChange={onCompanyChange} emptyLabel="No company selected" getLabel={(company) => company.company_name ?? company.name} />
-          <ContextSelect id="branch-switcher" label="Branch" icon={Store} value={branchId} options={branches} onChange={onBranchChange} emptyLabel="No branch selected" getLabel={(branch) => branch.branch_name ?? branch.name} />
+        <div className="workspace-flyout-heading">Context</div>
+        <div className="workspace-menu">
+          <button type="button" className={workspacePicker === "company" ? "is-active" : ""} onClick={() => setWorkspacePicker((current) => current === "company" ? null : "company")} aria-expanded={workspacePicker === "company"}>
+            <span className="workspace-menu-icon"><Building2 size={19} aria-hidden="true" /></span>
+            <span>Switch Company</span>
+            <ChevronRight size={18} aria-hidden="true" />
+          </button>
+          <button type="button" className={workspacePicker === "branch" ? "is-active" : ""} onClick={() => setWorkspacePicker((current) => current === "branch" ? null : "branch")} aria-expanded={workspacePicker === "branch"} disabled={!branches.length}>
+            <span className="workspace-menu-icon"><Store size={19} aria-hidden="true" /></span>
+            <span>Switch Branch</span>
+            <ChevronRight size={18} aria-hidden="true" />
+          </button>
         </div>
+        {workspacePicker && <div className="workspace-picker" aria-label={`Select ${workspacePicker}`}>
+          <div className="workspace-picker-heading">Select {workspacePicker === "company" ? "Company" : "Branch"}</div>
+          <div className="workspace-picker-list">
+            {(workspacePicker === "company" ? companies : branches).map((option) => {
+              const id = String(option._id ?? option.id);
+              const label = workspacePicker === "company" ? (option.company_name ?? option.name) : (option.branch_name ?? option.name);
+              const isSelected = id === (workspacePicker === "company" ? companyId : branchId);
+              const Icon = workspacePicker === "company" ? Building2 : Store;
+              return <button key={id} type="button" className={isSelected ? "is-selected" : ""} onClick={() => { (workspacePicker === "company" ? onCompanyChange : onBranchChange)(id); setWorkspacePicker(null); }}>
+                <span className="workspace-picker-icon"><Icon size={17} aria-hidden="true" /></span>
+                <span>{label}</span>
+                {isSelected && <Check size={16} aria-hidden="true" />}
+              </button>;
+            })}
+          </div>
+        </div>}
       </div>}
 
       {sidebarFlyout === "masters" && <div id="masters-flyout" ref={flyoutRef} className="masters-flyout" style={{ top: flyoutTop }} aria-label="Masters menu">
