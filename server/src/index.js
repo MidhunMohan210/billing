@@ -3,6 +3,10 @@ import cors from "cors";
 import express from "express";
 import mongoose from "mongoose";
 import authRoutes from "./routes/auth.js";
+import companyRoutes from "./routes/companies.js";
+import Branch from "./models/Branch.js";
+import Company from "./models/Company.js";
+import CompanyUser from "./models/CompanyUser.js";
 import User from "./models/User.js";
 
 const app = express();
@@ -16,7 +20,7 @@ const allowedOrigins = (process.env.CLIENT_ORIGIN || "http://localhost:5173")
 app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(express.json());
 
-app.use("/api/auth", (req, res, next) => {
+function requireAllowedOrigin(req, res, next) {
   if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
     const origin = req.get("Origin");
     if (origin && !allowedOrigins.includes(origin)) {
@@ -24,7 +28,10 @@ app.use("/api/auth", (req, res, next) => {
     }
   }
   next();
-}, authRoutes);
+}
+
+app.use("/api/auth", requireAllowedOrigin, authRoutes);
+app.use("/api/companies", requireAllowedOrigin, companyRoutes);
 
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" });
@@ -39,7 +46,7 @@ async function start() {
   }
 
   await mongoose.connect(process.env.MONGODB_URI);
-  await User.init();
+  await Promise.all([User.init(), Company.init(), Branch.init(), CompanyUser.init()]);
   console.log("MongoDB connected");
 
   app.listen(port, () => {

@@ -1,3 +1,43 @@
+# Company and branch list design QA
+
+## Tailwind migration verification
+
+- The authentication UI, application shell, sidebar and flyouts, module navigation, tables, pagination, company onboarding, master forms, dialogs, notices, loading states, and responsive layouts now use Tailwind utilities directly in JSX.
+- `client/src/index.css` now contains only Tailwind imports, theme tokens, dark-mode variables, and base-layer defaults; all page-specific CSS selectors were removed.
+- Browser evidence: `design-qa/tailwind-migration-company.png` for the authenticated shell and master-list surface. The login/register source was already Tailwind-based and was retained.
+- Desktop workspace bounds remained 59px–1440px with the fixed footer at the viewport bottom. The mobile body remained 390px wide while the wide table scrolled internally.
+- Workspace and nested company picker interactions were exercised successfully. Browser warning/error logs were empty, and the production build passed.
+
+final result: passed
+
+---
+
+- Source visual truth: the two user-supplied screenshots at `/var/folders/mr/42zm75xj0sq65jwx7t9xxl_m0000gn/T/codex-clipboard-bb671abb-0f53-430d-a97e-b6766900d6f9.png` and `/var/folders/mr/42zm75xj0sq65jwx7t9xxl_m0000gn/T/codex-clipboard-3639fa8a-9cee-465b-99bd-821386a2df26.png`.
+- Browser-rendered implementation: `design-qa/company-list-final.png`, `design-qa/branch-list-final.png`, and `design-qa/branch-list-mobile.png`.
+- Attached-header refinement: `design-qa/company-header-attached.png`.
+- Full-width table refinement: `design-qa/company-table-full-width.png`.
+- Navigation separation refinement: `design-qa/navigation-shadow-separation.png`; the module navigation now casts a 5px/14px soft shadow over the attached Company/Branch toolbar.
+- Desktop state: 1440 × 900 viewport override with 12 mock records, page 1 of 2.
+- Responsive state: narrow mobile viewport with the branch list horizontally scrollable inside its card and no body-level horizontal overflow.
+
+## Findings
+
+No actionable P0, P1, or P2 differences remain for the requested list redesign.
+
+- The company and branch titles now sit inside a raised white section matching the dashboard/report card treatment. The title remains on the left; search and an icon-only add button sit on the right.
+- The toolbar is attached directly beneath the Dashboard/Transactions/Reports navigation with no vertical gap. Browser measurements confirmed the desktop navigation bottom and toolbar top both at 122px, and the mobile values both at 133px.
+- Both list tables consume all remaining viewport height. Only the table body scrolls, the column header stays visible, and the pagination footer remains fixed to the bottom of the card.
+- The table and pagination now span the entire workspace from the navigation rail to the right viewport edge. Browser measurements confirmed identical desktop bounds for the workspace, toolbar, and table (`59px` to `1440px`), and full `0px` to `390px` bounds on mobile without body overflow.
+- The pagination matches the reference structure: visible-record range on the left and previous/page-count/next controls on the right.
+- Search filters the current master immediately and updates the result range. Browser verification returned `Showing 1–1 of 1` for the `Koco` query.
+- The company and branch layouts use the same shared implementation while preserving their distinct columns, default-branch action, status badges, edit actions, permissions, and dialogs.
+- At the narrow viewport, the header controls stack cleanly, the card fills the remaining height, and wide columns scroll inside the table rather than widening the page.
+- Browser console warning and error logs were empty. The production build passed.
+
+final result: passed
+
+---
+
 # Authentication screen design QA
 
 - Source: `design-qa/reference.png` (2580 × 1444 pixels), supplied by the user as the old design to restore.

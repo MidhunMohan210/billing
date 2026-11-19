@@ -1,21 +1,19 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useDispatch, useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Building2, LayoutDashboard } from "lucide-react";
+import { Building2, LayoutDashboard, LoaderCircle, RefreshCw } from "lucide-react";
 import { api } from "@/lib/api";
+import { companyKeys, fetchBranches, fetchCompanies } from "@/lib/companyQueries";
 import { Button } from "@/components/ui/button";
 import { AppShell } from "@/components/layout/AppShell";
 import { DataTable } from "@/components/common/DataTable";
+import CompanyBranchManager from "@/components/masters/CompanyBranchManager";
 import { MASTER_ITEMS, MODULES, UNITS } from "@/lib/navigation";
-
-const companyColumns = [
-  { key: "company_name", label: "Company", emphasis: true },
-  { key: "business_type", label: "Business type" },
-  { key: "phone", label: "Phone" },
-  { key: "status", label: "Status", badge: true },
-];
+import { setSelectedBranchId, setSelectedCompanyId } from "@/store";
+import CreateCompany from "@/pages/CreateCompany";
 
 const masterColumns = {
-  branch: [{ key: "branch_name", label: "Branch" }, { key: "branch_code", label: "Code" }, { key: "phone", label: "Phone" }, { key: "status", label: "Status", badge: true }],
   users: [{ key: "name", label: "User" }, { key: "email", label: "Email" }, { key: "role", label: "Company role" }, { key: "status", label: "Status", badge: true }],
   category: [{ key: "category_name", label: "Category" }, { key: "description", label: "Description" }, { key: "status", label: "Status", badge: true }],
   brand: [{ key: "brand_name", label: "Brand" }, { key: "description", label: "Description" }, { key: "status", label: "Status", badge: true }],
@@ -26,82 +24,97 @@ const masterColumns = {
   units: [{ key: "name", label: "Unit" }, { key: "code", label: "Code" }],
 };
 
-const SAMPLE_COMPANIES = [
-  {
-    id: "acme-retail",
-    company_name: "Acme Retail",
-    business_type: "General Retail",
-    phone: "+91 98765 41001",
-    is_active: true,
-    branches: [
-      { id: "acme-main", branch_name: "Main Branch", is_default: true },
-      { id: "acme-city", branch_name: "City Centre" },
-      { id: "acme-north", branch_name: "North Outlet" },
-    ],
-  },
-  {
-    id: "bluebird-textiles",
-    company_name: "Bluebird Textiles",
-    business_type: "Textile & Clothing",
-    phone: "+91 98765 41002",
-    is_active: true,
-    branches: [
-      { id: "bluebird-main", branch_name: "Main Branch", is_default: true },
-      { id: "bluebird-market", branch_name: "Market Road" },
-    ],
-  },
-  {
-    id: "greenmart-grocery",
-    company_name: "GreenMart Grocery",
-    business_type: "Grocery",
-    phone: "+91 98765 41003",
-    is_active: true,
-    branches: [
-      { id: "greenmart-main", branch_name: "Main Branch", is_default: true },
-      { id: "greenmart-east", branch_name: "East Junction" },
-      { id: "greenmart-lakeside", branch_name: "Lakeside" },
-    ],
-  },
-];
-
 function PageHeading({ icon: Icon, eyebrow, title, description, action }) {
   return (
-    <div className="page-heading">
+    <div className="mb-8 flex items-end justify-between gap-[18px] max-[600px]:mb-[23px] max-[600px]:flex-col max-[600px]:items-start max-[600px]:gap-[11px]">
       <div>
-        {eyebrow && <p className="page-eyebrow">{eyebrow}</p>}
-        <h1><Icon size={23} strokeWidth={2} aria-hidden="true" />{title}</h1>
-        <p className="page-description">{description}</p>
+        {eyebrow && <p className="mb-1.5 ml-[34px] text-[11px] font-bold tracking-[.08em] text-[#788ba2] uppercase max-[600px]:ml-[26px] max-[600px]:text-[9px]">{eyebrow}</p>}
+        <h1 className="flex items-center gap-3 text-[clamp(20px,1.8vw,25px)] font-extrabold tracking-[.13em] text-[#728198] uppercase max-[600px]:gap-[7px] max-[600px]:text-[17px] max-[600px]:tracking-[.08em] [&_svg]:shrink-0 [&_svg]:text-[#078c7e]"> <Icon size={23} strokeWidth={2} aria-hidden="true" />{title}</h1>
+        <p className="mt-[7px] text-base leading-6 text-[#7385a1] max-[800px]:text-sm max-[600px]:mt-1.5 max-[600px]:text-[13px]">{description}</p>
       </div>
       {action}
     </div>
   );
 }
 
+function QueryState({ loading = false, title, description, onRetry, onLogout }) {
+  return (
+    <main className="grid min-h-dvh place-items-center bg-[#f4f7fa] p-6 font-sans text-[#23354d]">
+      <div className="grid w-[min(100%,430px)] justify-items-center gap-2.5 rounded-xl border border-[#d9e4ef] bg-white p-[38px] text-center shadow-[0_8px_30px_#17345412] [&>svg]:size-[34px] [&>svg]:text-[#087e75]">
+        {loading ? <LoaderCircle className="animate-spin text-[#0b9f8d]" aria-hidden="true" /> : <Building2 aria-hidden="true" />}
+        <h1 className="mt-[7px] text-xl font-extrabold text-[#23354d]">{title}</h1>
+        <p className="text-[13px] text-[#71829b]">{description}</p>
+        <div className="mt-2.5 flex gap-2">
+          {onRetry && <Button onClick={onRetry}><RefreshCw aria-hidden="true" /> Try again</Button>}
+          {onLogout && <Button variant="outline" onClick={onLogout}>Log out</Button>}
+        </div>
+      </div>
+    </main>
+  );
+}
+
 export default function Dashboard({ user, onLogout }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const [companyId, setCompanyId] = useState(SAMPLE_COMPANIES[0].id);
-  const [branchId, setBranchId] = useState(SAMPLE_COMPANIES[0].branches.find((branch) => branch.is_default).id);
+  const dispatch = useDispatch();
+  const queryClient = useQueryClient();
+  const { selectedCompanyId, selectedBranchId } = useSelector((state) => state.workspace);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
 
-  const companies = SAMPLE_COMPANIES;
-  const selectedCompany = companies.find((company) => String(company._id ?? company.id) === companyId) ?? companies[0];
-  const branches = Array.isArray(selectedCompany?.branches) ? selectedCompany.branches : [];
-  const selectedBranch = branches.find((branch) => String(branch._id ?? branch.id) === branchId) ?? branches.find((branch) => branch.is_default) ?? branches[0];
+  const companiesQuery = useQuery({ queryKey: companyKeys.all, queryFn: fetchCompanies });
+  const companies = companiesQuery.data ?? [];
+  const activeCompanies = companies.filter((company) => company.is_active !== false);
+  const selectedCompany = activeCompanies.find((company) => String(company._id) === selectedCompanyId) ?? null;
+
+  const branchesQuery = useQuery({
+    queryKey: companyKeys.branches(selectedCompanyId),
+    queryFn: () => fetchBranches(selectedCompanyId),
+    enabled: Boolean(selectedCompany),
+  });
+  const branches = selectedCompany ? (branchesQuery.data ?? []) : [];
+  const activeBranches = branches.filter((branch) => branch.is_active !== false);
+  const selectedBranch = activeBranches.find((branch) => String(branch._id) === selectedBranchId) ?? null;
+
+  useEffect(() => {
+    if (!companiesQuery.isSuccess) return;
+    if (!activeCompanies.length) {
+      if (selectedCompanyId) dispatch(setSelectedCompanyId(null));
+      if (selectedBranchId) dispatch(setSelectedBranchId(null));
+      return;
+    }
+    if (!selectedCompany) dispatch(setSelectedCompanyId(String(activeCompanies[0]._id)));
+  }, [activeCompanies, companiesQuery.isSuccess, dispatch, selectedBranchId, selectedCompany, selectedCompanyId]);
+
+  useEffect(() => {
+    if (!selectedCompany || !branchesQuery.isSuccess) return;
+    if (!activeBranches.length) {
+      if (selectedBranchId) dispatch(setSelectedBranchId(null));
+      return;
+    }
+    if (!selectedBranch) {
+      const nextBranch = activeBranches.find((branch) => branch.is_default) ?? activeBranches[0];
+      dispatch(setSelectedBranchId(String(nextBranch._id)));
+    }
+  }, [activeBranches, branchesQuery.isSuccess, dispatch, selectedBranch, selectedBranchId, selectedCompany]);
 
   const parts = location.pathname.replace(/^\/dashboard\/?/, "").split("/").filter(Boolean);
   const section = MODULES.some((module) => module.id === parts[0]) ? parts[0] : "masters";
   const master = MASTER_ITEMS.some((item) => item.id === parts[1]) ? parts[1] : "company";
   const masterItem = MASTER_ITEMS.find((item) => item.id === master);
   const moduleItem = MODULES.find((module) => module.id === section);
-  const companyRows = companies.map((company) => ({ ...company, status: company.is_active === false ? "Inactive" : "Active" }));
 
-  function selectCompany(value) {
-    setCompanyId(value);
-    const company = companies.find((item) => item.id === value);
-    const defaultBranch = company?.branches.find((branch) => branch.is_default) ?? company?.branches[0];
-    setBranchId(defaultBranch?.id ?? "");
+  function selectCompany(companyId) {
+    if (companyId === selectedCompanyId) return;
+    dispatch(setSelectedCompanyId(companyId));
+    queryClient.removeQueries({ queryKey: companyKeys.workspaceData });
+    queryClient.invalidateQueries({ queryKey: companyKeys.branches(companyId) });
+  }
+
+  function selectBranch(branchId) {
+    if (!activeBranches.some((branch) => String(branch._id) === branchId)) return;
+    dispatch(setSelectedBranchId(branchId));
+    queryClient.removeQueries({ queryKey: companyKeys.workspaceData });
   }
 
   async function logout() {
@@ -109,6 +122,7 @@ export default function Dashboard({ user, onLogout }) {
     setLogoutError("");
     try {
       await api.post("/api/auth/logout");
+      queryClient.clear();
       onLogout();
     } catch {
       setLogoutError("Could not log out. Please try again.");
@@ -116,15 +130,89 @@ export default function Dashboard({ user, onLogout }) {
     }
   }
 
+  if (companiesQuery.isPending) {
+    return <QueryState loading title="Loading your workspace" description="Fetching the companies you can access…" onLogout={logout} />;
+  }
+  if (companiesQuery.isError) {
+    return <QueryState title="Could not load companies" description={companiesQuery.error?.response?.data?.message || "Check your connection and try again."} onRetry={companiesQuery.refetch} onLogout={logout} />;
+  }
+  if (!activeCompanies.length) {
+    return <CreateCompany user={user} onLogout={logout} companies={companies} />;
+  }
+
+  const workspaceLoading = !selectedCompany || branchesQuery.isPending || (!selectedBranch && activeBranches.length > 0);
+  const workspaceError = branchesQuery.isError;
+
+  let content;
+  if (workspaceError) {
+    content = <div className="flex min-h-[396px] flex-col items-center justify-center gap-[11px] rounded-[10px] border border-[#d9e4ef] bg-white text-center shadow-[0_2px_4px_#1c3d5e1c] max-[600px]:min-h-[324px] max-[600px]:p-[18px]">
+      <div className="grid size-[49px] place-items-center rounded-xl bg-[#e8f8f5] text-[#087e75]"><Building2 aria-hidden="true" /></div>
+      <h2 className="text-[17px] font-bold">Could not load branches</h2>
+      <p className="mb-1.5 text-[#71829b]">{branchesQuery.error?.response?.data?.message || "Check your connection and try again."}</p>
+      <Button variant="outline" onClick={() => branchesQuery.refetch()}><RefreshCw aria-hidden="true" /> Try again</Button>
+    </div>;
+  } else if (workspaceLoading) {
+    content = <div className="flex min-h-[396px] flex-col items-center justify-center gap-[11px] rounded-[10px] border border-[#d9e4ef] bg-white text-center shadow-[0_2px_4px_#1c3d5e1c] max-[600px]:min-h-[324px] max-[600px]:p-[18px]" aria-live="polite">
+      <LoaderCircle className="animate-spin text-[#0b9f8d]" aria-hidden="true" />
+      <h2 className="text-[17px] font-bold">Loading workspace</h2>
+      <p className="mb-1.5 text-[#71829b]">Validating your company and branch selection…</p>
+    </div>;
+  } else if (!activeBranches.length) {
+    content = <div className="flex min-h-[396px] flex-col items-center justify-center gap-[11px] rounded-[10px] border border-[#d9e4ef] bg-white text-center shadow-[0_2px_4px_#1c3d5e1c] max-[600px]:min-h-[324px] max-[600px]:p-[18px]">
+      <div className="grid size-[49px] place-items-center rounded-xl bg-[#e8f8f5] text-[#087e75]"><Building2 aria-hidden="true" /></div>
+      <h2 className="text-[17px] font-bold">No active branch available</h2>
+      <p className="mb-1.5 text-[#71829b]">Ask a company admin to activate a branch before continuing.</p>
+    </div>;
+  } else if (section === "masters" && (master === "company" || master === "branch")) {
+    content = <CompanyBranchManager
+      type={master}
+      companies={companies}
+      selectedCompany={selectedCompany}
+      branches={branches}
+      selectedBranchId={selectedBranchId}
+    />;
+  } else if (section === "masters") {
+    const rows = master === "units" ? UNITS : [];
+    content = <>
+      <PageHeading
+        icon={Building2}
+        title={masterItem.title}
+        description={masterItem.description}
+        action={master === "units" ? <span className="whitespace-nowrap rounded-full border border-[#ace3d9] bg-[#eaf9f5] px-[11px] py-[7px] text-[11px] font-bold text-[#167b74]">Application constants · read only</span> : null}
+      />
+      <DataTable
+        columns={masterColumns[master]}
+        rows={rows}
+        emptyTitle={`No ${masterItem.emptyName} to show`}
+        emptyDescription="Records for this master will appear here when available."
+      />
+    </>;
+  } else {
+    content = <>
+      <PageHeading
+        icon={LayoutDashboard}
+        eyebrow="Retail Billing workspace"
+        title={moduleItem.label}
+        description={section === "dashboard" ? "Choose a company and branch to work in your retail workspace." : `${moduleItem.label} is part of the planned navigation. Its detailed screen has not been finalized yet.`}
+      />
+      <div className="flex min-h-[396px] flex-col items-center justify-center gap-[11px] rounded-[10px] border border-[#d9e4ef] bg-white text-center shadow-[0_2px_4px_#1c3d5e1c] max-[600px]:min-h-[324px] max-[600px]:p-[18px]">
+        <div className="grid size-[49px] place-items-center rounded-xl bg-[#e8f8f5] text-[#087e75]"><LayoutDashboard size={23} strokeWidth={1.8} /></div>
+        <h2 className="text-[17px] font-bold">{section === "dashboard" ? "Your workspace is ready" : `${moduleItem.label} workspace`}</h2>
+        <p className="mb-1.5 text-[#71829b]">{section === "dashboard" ? "Use Masters to review your V1 setup structure." : "The shared application layout is ready for this module."}</p>
+        <Button variant="outline" onClick={() => navigate("/dashboard/masters/company")}>View masters</Button>
+      </div>
+    </>;
+  }
+
   return (
     <AppShell
       user={user}
-      companies={companies}
-      companyId={selectedCompany ? String(selectedCompany._id ?? selectedCompany.id) : ""}
+      companies={activeCompanies}
+      companyId={selectedCompany ? String(selectedCompany._id) : ""}
       onCompanyChange={selectCompany}
-      branches={branches}
-      branchId={selectedBranch ? String(selectedBranch._id ?? selectedBranch.id) : ""}
-      onBranchChange={setBranchId}
+      branches={activeBranches}
+      branchId={selectedBranch ? String(selectedBranch._id) : ""}
+      onBranchChange={selectBranch}
       section={section}
       master={master}
       onNavigate={navigate}
@@ -132,37 +220,7 @@ export default function Dashboard({ user, onLogout }) {
       loggingOut={loggingOut}
       logoutError={logoutError}
     >
-      {section === "masters" ? (
-        <>
-          <PageHeading
-            icon={Building2}
-            title={masterItem.title}
-            description={masterItem.description}
-            action={master === "units" ? <span className="readonly-label">Application constants · read only</span> : null}
-          />
-          <DataTable
-            columns={master === "company" ? companyColumns : masterColumns[master]}
-            rows={master === "company" ? companyRows : master === "units" ? UNITS : []}
-            emptyTitle={`No ${masterItem.emptyName} to show`}
-            emptyDescription={master === "company" ? "Companies you can access will appear here." : "Records for this master will appear here when available."}
-          />
-        </>
-      ) : (
-        <>
-          <PageHeading
-            icon={LayoutDashboard}
-            eyebrow="Retail Billing workspace"
-            title={moduleItem.label}
-            description={section === "dashboard" ? "Choose a company and branch to work in your retail workspace." : `${moduleItem.label} is part of the planned navigation. Its detailed screen has not been finalized yet.`}
-          />
-          <div className="workspace-card">
-            <div className="workspace-icon"><LayoutDashboard size={23} strokeWidth={1.8} /></div>
-            <h2>{section === "dashboard" ? "Your workspace is ready" : `${moduleItem.label} workspace`}</h2>
-            <p>{section === "dashboard" ? "Use Masters to review your V1 setup structure." : "The shared application layout is ready for this module."}</p>
-            <Button variant="outline" onClick={() => navigate("/dashboard/masters/company")}>View masters</Button>
-          </div>
-        </>
-      )}
+      {content}
     </AppShell>
   );
 }
