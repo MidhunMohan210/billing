@@ -4,7 +4,7 @@ import { useDispatch } from "react-redux";
 import { Building2, LogOut, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { CompanyFields, emptyCompanyForm } from "@/components/masters/MasterForms";
+import { CompanyFields, MainBranchFields, emptyCompanyForm } from "@/components/masters/MasterForms";
 import { ConfirmationDialog } from "@/components/masters/MasterDialog";
 import { companyKeys, createCompany, setCompanyStatus } from "@/lib/companyQueries";
 import { setSelectedBranchId, setSelectedCompanyId } from "@/store";
@@ -94,7 +94,8 @@ export default function CreateCompany({ user, onLogout, companies = [] }) {
           </CardHeader>
           <CardContent className="px-8 pt-[29px] pb-[34px] max-[600px]:px-5 max-[600px]:pt-[23px] max-[600px]:pb-[27px]">
             <form className="grid gap-[29px]" onSubmit={submit}>
-              <CompanyFields values={form} onChange={updateField} includeMainBranch idPrefix="create-company" />
+              <CompanyFields values={form} onChange={updateField} idPrefix="create-company" phoneLabel="Phone / Main Branch phone" />
+              <MainBranchFields values={form} onChange={updateField} idPrefix="create-company-main" />
 
               {errorMessage && <p className="text-[13px] text-[#b3483c]" role="alert">{errorMessage}</p>}
               <div className="flex items-center justify-end gap-[15px] pt-1 max-[600px]:flex-col max-[600px]:items-stretch">
