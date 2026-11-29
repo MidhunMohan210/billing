@@ -77,15 +77,18 @@ describe("POST /api/auth/register", () => {
       ...registration, email: " asha@EXAMPLE.com ", phone: "9123456789",
     });
     expect(response.status).toBe(409);
+    expect(response.body.field).toBe("email");
     expect(response.body.message).toBe("Email is already registered");
     expect(await User.countDocuments()).toBe(1);
   });
 
-  it("allows multiple users with the same phone", async () => {
+  it("returns 409 for a phone duplicate", async () => {
     const first = await request(app).post("/api/auth/register").set("Origin", "http://localhost:5173").send(registration);
     const second = await request(app).post("/api/auth/register").set("Origin", "http://localhost:5173").send({ ...registration, email: "other@example.com" });
-    expect([first.status, second.status]).toEqual([201, 201]);
-    expect(await User.countDocuments({ phone: registration.phone })).toBe(2);
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(409);
+    expect(second.body).toMatchObject({ field: "phone", message: "Phone number is already registered" });
+    expect(await User.countDocuments({ phone: registration.phone })).toBe(1);
   });
 
   it("allows only one of two concurrent requests for the same email", async () => {

@@ -28,8 +28,11 @@ const loginSchema = z.object({
 export default function AuthForm({ mode, onAuth }) {
   const registering = mode === "register";
   const [showPassword, setShowPassword] = useState(false);
-  const { register, handleSubmit, formState: { errors } } = useForm({
+  const [apiError, setApiError] = useState("");
+  const { register, handleSubmit, setError, formState: { errors } } = useForm({
     resolver: zodResolver(registering ? registerSchema : loginSchema),
+    mode: "onSubmit",
+    reValidateMode: "onChange",
     defaultValues: { name: "", email: "", phone: "", password: "" },
   });
   const mutation = useMutation({
@@ -38,14 +41,24 @@ export default function AuthForm({ mode, onAuth }) {
       return data.user;
     },
     onSuccess: (user) => onAuth(user),
+    onError: (requestError) => {
+      if (registering && requestError.response?.status === 409) {
+        const field = requestError.response.data?.field === "phone" ? "phone" : "email";
+        setError(field, { type: "server", message: requestError.response.data?.message || `${field === "phone" ? "Phone number" : "Email"} is already registered` });
+        return;
+      }
+      setApiError(
+        [502, 503].includes(requestError.response?.status)
+          ? "The API is unavailable. Check that the backend is running."
+          : requestError.response?.data?.message || "Unable to connect. Please try again.",
+      );
+    },
   });
-  const fieldError = Object.values(errors).find(Boolean)?.message;
-  const requestError = mutation.error;
-  const error = fieldError || (requestError && (
-    [502, 503].includes(requestError.response?.status)
-      ? "The API is unavailable. Check that the backend is running."
-      : requestError.response?.data?.message || "Unable to connect. Please try again."
-  ));
+
+  function changeField() {
+    if (mutation.isError) mutation.reset();
+    if (apiError) setApiError("");
+  }
 
   function submit(values) {
     if (mutation.isPending) return;
@@ -82,31 +95,35 @@ export default function AuthForm({ mode, onAuth }) {
               {registering ? "Start making every sale easier." : "Log in to keep your business moving."}
             </p>
 
-            <form onSubmit={handleSubmit(submit)} onChange={() => { if (mutation.isError) mutation.reset(); }} noValidate className="mt-8 space-y-4">
+            <form onSubmit={handleSubmit(submit)} noValidate className="mt-8 space-y-4">
               {registering && <>
                 <div className="space-y-1.5">
                   <Label htmlFor="name" className="text-xs font-medium text-[#242424]">Name</Label>
-                  <Input id="name" autoComplete="name" placeholder="Your full name" required maxLength={100} aria-invalid={Boolean(errors.name)} {...register("name")} className="h-11 border-[#e7e7e7] text-sm placeholder:text-[#b5b5b5]" />
+                  <Input id="name" autoComplete="name" placeholder="Your full name" required maxLength={100} aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? "name-error" : undefined} {...register("name", { onChange: changeField })} className="h-11 border-[#e7e7e7] text-sm placeholder:text-[#b5b5b5]" />
+                  {errors.name && <p id="name-error" role="alert" className="text-xs text-destructive">{errors.name.message}</p>}
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="phone" className="text-xs font-medium text-[#242424]">Phone</Label>
-                  <Input id="phone" type="tel" inputMode="numeric" autoComplete="tel" placeholder="Your phone number" required maxLength={10} aria-invalid={Boolean(errors.phone)} {...register("phone")} className="h-11 border-[#e7e7e7] text-sm placeholder:text-[#b5b5b5]" />
+                  <Input id="phone" type="tel" inputMode="numeric" autoComplete="tel" placeholder="Your phone number" required maxLength={10} aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? "phone-error" : undefined} {...register("phone", { onChange: changeField })} className="h-11 border-[#e7e7e7] text-sm placeholder:text-[#b5b5b5]" />
+                  {errors.phone && <p id="phone-error" role="alert" className="text-xs text-destructive">{errors.phone.message}</p>}
                 </div>
               </>}
               <div className="space-y-1.5">
                 <Label htmlFor="email" className="text-xs font-medium text-[#242424]">Email</Label>
-                <Input id="email" type="email" autoComplete="email" placeholder="Enter your email" required maxLength={254} aria-invalid={Boolean(errors.email)} {...register("email")} className="h-11 border-[#e7e7e7] text-sm placeholder:text-[#b5b5b5]" />
+                <Input id="email" type="email" autoComplete="email" placeholder="Enter your email" required maxLength={254} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "email-error" : undefined} {...register("email", { onChange: changeField })} className="h-11 border-[#e7e7e7] text-sm placeholder:text-[#b5b5b5]" />
+                {errors.email && <p id="email-error" role="alert" className="text-xs text-destructive">{errors.email.message}</p>}
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="password" className="text-xs font-medium text-[#242424]">Password</Label>
                 <div className="relative">
-                  <Input id="password" type={showPassword ? "text" : "password"} autoComplete={registering ? "new-password" : "current-password"} placeholder="Enter your password" required minLength={registering ? 8 : undefined} aria-invalid={Boolean(errors.password)} {...register("password")} className="h-11 border-[#e7e7e7] pr-11 text-sm placeholder:text-[#b5b5b5]" />
+                  <Input id="password" type={showPassword ? "text" : "password"} autoComplete={registering ? "new-password" : "current-password"} placeholder="Enter your password" required minLength={registering ? 8 : undefined} aria-invalid={Boolean(errors.password)} aria-describedby={errors.password ? "password-error" : undefined} {...register("password", { onChange: changeField })} className="h-11 border-[#e7e7e7] pr-11 text-sm placeholder:text-[#b5b5b5]" />
                   <button type="button" onClick={() => setShowPassword((current) => !current)} className="absolute inset-y-0 right-3 flex items-center text-[#8f8f8f] hover:text-[#242424]" aria-label={showPassword ? "Hide password" : "Show password"}>
                     {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </div>
+                {errors.password && <p id="password-error" role="alert" className="text-xs text-destructive">{errors.password.message}</p>}
               </div>
-              {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+              {apiError && <p role="alert" className="text-sm text-destructive">{apiError}</p>}
               <Button type="submit" className="mt-2 h-11 w-full rounded-full bg-primary text-sm font-medium text-primary-foreground hover:bg-primary/90" disabled={mutation.isPending}>
                 {mutation.isPending ? "Please wait…" : registering ? "Create account" : "Log in"}
               </Button>

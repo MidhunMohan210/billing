@@ -12,7 +12,8 @@ let app;
 beforeEach(() => { app = createApp(); });
 
 async function createUser(email = "asha@example.com") {
-  return User.create({ name: "Asha Patel", email, phone: "9876543210", password });
+  const phone = email === "asha@example.com" ? "9876543210" : "9123456789";
+  return User.create({ name: "Asha Patel", email, phone, password });
 }
 
 function login(email = "asha@example.com", suppliedPassword = password) {

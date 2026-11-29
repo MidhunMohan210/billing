@@ -31,6 +31,36 @@ async function fillForm(user, overrides = {}) {
 beforeEach(() => vi.clearAllMocks());
 
 describe("registration form", () => {
+  it("shows every submitted validation error below its input and clears each valid field", async () => {
+    const { user } = renderRegister();
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    const expectedErrors = [
+      ["Name", "name-error", "Name is required."],
+      ["Phone", "phone-error", "Enter a valid 10-digit Indian mobile number."],
+      ["Email", "email-error", "Enter a valid email."],
+      ["Password", "password-error", "Password must be at least 8 characters."],
+    ];
+    expect(screen.getAllByRole("alert")).toHaveLength(4);
+    for (const [label, id, message] of expectedErrors) {
+      const input = screen.getByLabelText(label);
+      expect(input).toHaveAttribute("aria-invalid", "true");
+      expect(input).toHaveAttribute("aria-describedby", id);
+      expect(screen.getByText(message)).toHaveAttribute("id", id);
+    }
+    expect(api.post).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText("Name"), "Asha Patel");
+    await user.type(screen.getByLabelText("Phone"), "9876543210");
+    await user.type(screen.getByLabelText("Email"), "asha@example.com");
+    await user.type(screen.getByLabelText("Password"), "secure-password-123");
+
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+    for (const [label] of expectedErrors) {
+      expect(screen.getByLabelText(label)).toHaveAttribute("aria-invalid", "false");
+    }
+  });
+
   it("requires a valid Indian mobile number before calling the API", async () => {
     const { user } = renderRegister();
     await fillForm(user, { phone: "5876543210" });
@@ -81,11 +111,29 @@ describe("registration form", () => {
     const { user, onAuth } = renderRegister();
     await fillForm(user);
     await user.click(screen.getByRole("button", { name: "Create account" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Email is already registered");
+    const duplicateError = await screen.findByText("Email is already registered");
+    expect(duplicateError).toHaveAttribute("id", "email-error");
+    expect(screen.getByLabelText("Email")).toHaveAttribute("aria-describedby", "email-error");
+    expect(screen.getByLabelText("Email")).toHaveAttribute("aria-invalid", "true");
     await user.clear(screen.getByLabelText("Email"));
     await user.type(screen.getByLabelText("Email"), "other@example.com");
+    await waitFor(() => expect(screen.queryByText("Email is already registered")).not.toBeInTheDocument());
+    expect(screen.getByLabelText("Email")).toHaveAttribute("aria-invalid", "false");
     await user.click(screen.getByRole("button", { name: "Create account" }));
     await waitFor(() => expect(onAuth).toHaveBeenCalledWith({ id: "2" }));
+  });
+
+  it("shows duplicate-phone errors below the phone input", async () => {
+    api.post.mockRejectedValue({
+      response: { status: 409, data: { field: "phone", message: "Phone number is already registered" } },
+    });
+    const { user } = renderRegister();
+    await fillForm(user);
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(await screen.findByText("Phone number is already registered")).toHaveAttribute("id", "phone-error");
+    expect(screen.getByLabelText("Phone")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Email")).toHaveAttribute("aria-invalid", "false");
   });
 
   it("disables submission while the request is pending and can reveal the password", async () => {
@@ -108,6 +156,7 @@ describe("registration form", () => {
     await fillForm(user);
     await user.click(screen.getByRole("button", { name: "Create account" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Unable to connect. Please try again.");
+    expect(screen.getByLabelText("Email")).toHaveAttribute("aria-invalid", "false");
   });
 
   it("shows the rate-limit response", async () => {
@@ -137,6 +186,29 @@ it("keeps login limited to email and password", async () => {
     email: "asha@example.com", password: "secure-password-123",
   }));
   await waitFor(() => expect(onAuth).toHaveBeenCalledWith({ id: "1" }));
+});
+
+it("shows and clears login errors at their fields", async () => {
+  const queryClient = new QueryClient();
+  render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter><Login onAuth={vi.fn()} /></MemoryRouter>
+    </QueryClientProvider>,
+  );
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Log in" }));
+
+  expect(screen.getAllByRole("alert")).toHaveLength(2);
+  expect(screen.getByLabelText("Email")).toHaveAttribute("aria-describedby", "email-error");
+  expect(screen.getByLabelText("Password")).toHaveAttribute("aria-describedby", "password-error");
+  expect(screen.getByText("Enter a valid email.")).toHaveAttribute("id", "email-error");
+  expect(screen.getByText("Password is required.")).toHaveAttribute("id", "password-error");
+
+  await user.type(screen.getByLabelText("Email"), "asha@example.com");
+  await user.type(screen.getByLabelText("Password"), "secure-password-123");
+  await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  expect(screen.getByLabelText("Email")).toHaveAttribute("aria-invalid", "false");
+  expect(screen.getByLabelText("Password")).toHaveAttribute("aria-invalid", "false");
 });
 
 it("rejects login passwords over 72 UTF-8 bytes", async () => {

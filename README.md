@@ -31,7 +31,7 @@ Login permits 30 requests per IP per 15 minutes and five failed attempts per nor
 
 Browser mutations, including login and logout, must send an allowed `Origin`. The client also sends `X-Requested-With: XMLHttpRequest` so same-origin browser requests remain valid if `Origin` is omitted. Origin-less non-browser clients must send that header explicitly. This header does not grant a cross-origin browser access because the browser's CORS preflight still requires an allowed origin. Set `CLIENT_ORIGIN` to the deployed client origin.
 
-Registration requires a name, globally unique email, 10-digit Indian mobile number starting with 6–9, and password of at least 8 characters and at most 72 UTF-8 bytes. Phone numbers are not unique. The registration endpoint allows 10 attempts per IP in a 15-minute window and returns HTTP 429 when the limit is reached. The in-memory limiter is per server process; a shared store and a deployment-specific trusted proxy setting are needed if the API runs behind multiple instances or a reverse proxy.
+Registration requires a name, globally unique email and 10-digit Indian mobile number starting with 6–9, plus a password of at least 8 characters and at most 72 UTF-8 bytes. The registration endpoint allows 10 attempts per IP in a 15-minute window and returns HTTP 429 when the limit is reached. The in-memory limiter is per server process; a shared store and a deployment-specific trusted proxy setting are needed if the API runs behind multiple instances or a reverse proxy.
 
 Run `npm --prefix client test` for the Vitest/React Testing Library suite and `npm --prefix server test` for the Jest/Supertest suite. Backend tests use an isolated MongoDB Memory Server database and do not use `MONGODB_URI`.
 
