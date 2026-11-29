@@ -19,7 +19,13 @@ async function start() {
   }
 
   await mongoose.connect(process.env.MONGODB_URI);
-  await Promise.all([User.init(), UserSession.init(), Company.init(), Branch.init(), CompanyUser.init()]);
+  await Promise.all([
+    User.init(),
+    UserSession.init(),
+    Company.init(),
+    Branch.init(),
+    CompanyUser.init(),
+  ]);
   console.log("MongoDB connected");
 
   app.listen(port, () => {
