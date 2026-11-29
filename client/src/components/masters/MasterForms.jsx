@@ -43,7 +43,7 @@ export function FormField({ idPrefix, label, name, values, onChange, required = 
 
 export function CompanyFields({ values, onChange, idPrefix = "company", phoneLabel = "Phone" }) {
   return <section className="grid gap-[15px]">
-    <div className="flex items-center gap-2 text-[13px] font-extrabold tracking-[.05em] text-[#315578] uppercase [&_svg]:size-[17px] [&_svg]:text-[#0b9f8d]"><Building2 aria-hidden="true" /> Company details</div>
+    <div className="flex items-center gap-2 text-[13px] font-extrabold tracking-[.05em] text-[#315578] uppercase [&_svg]:size-[17px] [&_svg]:text-primary"><Building2 aria-hidden="true" /> Company details</div>
     <div className="grid grid-cols-2 gap-x-[18px] gap-y-[17px] max-[600px]:grid-cols-1">
       <FormField idPrefix={idPrefix} label="Company name" name="company_name" values={values} onChange={onChange} required maxLength={120} autoFocus />
       <FormField idPrefix={idPrefix} label="Business type" name="business_type" values={values} onChange={onChange} required maxLength={100} />
@@ -67,7 +67,7 @@ function AddressFields({ values, onChange, idPrefix }) {
 
 export function MainBranchFields({ values, onChange, idPrefix = "main-branch" }) {
   return <section className="grid gap-[15px]">
-    <div className="flex items-center gap-2 text-[13px] font-extrabold tracking-[.05em] text-[#315578] uppercase [&_svg]:size-[17px] [&_svg]:text-[#0b9f8d]"><Store aria-hidden="true" /> Main Branch details</div>
+    <div className="flex items-center gap-2 text-[13px] font-extrabold tracking-[.05em] text-[#315578] uppercase [&_svg]:size-[17px] [&_svg]:text-primary"><Store aria-hidden="true" /> Main Branch details</div>
     <div className="grid grid-cols-2 gap-x-[18px] gap-y-[17px] max-[600px]:grid-cols-1">
       <AddressFields values={values} onChange={onChange} idPrefix={idPrefix} />
     </div>
@@ -76,7 +76,7 @@ export function MainBranchFields({ values, onChange, idPrefix = "main-branch" })
 
 export function BranchFields({ values, onChange, idPrefix = "branch" }) {
   return <section className="grid gap-[15px]">
-    <div className="flex items-center gap-2 text-[13px] font-extrabold tracking-[.05em] text-[#315578] uppercase [&_svg]:size-[17px] [&_svg]:text-[#0b9f8d]"><Store aria-hidden="true" /> Branch details</div>
+    <div className="flex items-center gap-2 text-[13px] font-extrabold tracking-[.05em] text-[#315578] uppercase [&_svg]:size-[17px] [&_svg]:text-primary"><Store aria-hidden="true" /> Branch details</div>
     <div className="grid grid-cols-2 gap-x-[18px] gap-y-[17px] max-[600px]:grid-cols-1">
       <FormField idPrefix={idPrefix} label="Branch name" name="branch_name" values={values} onChange={onChange} required maxLength={120} autoFocus />
       <FormField idPrefix={idPrefix} label="Branch code" name="branch_code" values={values} onChange={onChange} required maxLength={30} pattern="[A-Za-z0-9_-]+" />
@@ -92,7 +92,7 @@ export function MasterFormActions({ pending, error, submitLabel, onCancel }) {
     {error && <p className="rounded-md border border-[#efcbc6] bg-[#fff3f1] px-3 py-2.5 text-xs text-[#ad4438]" role="alert">{error}</p>}
     <div className="flex items-center justify-end gap-2 pt-0.5 max-[600px]:flex-col-reverse max-[600px]:items-stretch max-[600px]:[&_button]:w-full">
       <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>Cancel</Button>
-      <Button className="bg-[#0b9f8d] text-white hover:bg-[#087e75]" type="submit" disabled={pending}>{pending ? "Saving…" : submitLabel}</Button>
+      <Button className="bg-primary text-primary-foreground hover:bg-primary/90" type="submit" disabled={pending}>{pending ? "Saving…" : submitLabel}</Button>
     </div>
   </>;
 }

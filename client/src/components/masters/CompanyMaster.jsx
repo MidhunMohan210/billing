@@ -128,7 +128,7 @@ export default function CompanyMaster({ companies }) {
       label: "Actions",
       render: (company) =>
         company.role === "admin" ? (
-          <div className="flex items-center gap-[3px] whitespace-nowrap max-[600px]:items-stretch max-[600px]:flex-col [&_button]:text-[#315578] [&_button]:hover:bg-[#e9eef3] [&_button]:hover:text-[#173454]">
+          <div className="flex items-center gap-[3px] whitespace-nowrap max-[600px]:items-stretch max-[600px]:flex-col [&_button]:text-[#315578] [&_button]:hover:bg-accent [&_button]:hover:text-[#173454]">
             <Button
               variant="ghost"
               size="sm"
@@ -139,7 +139,7 @@ export default function CompanyMaster({ companies }) {
             <StatusActionMenu record={company} onSelect={confirmStatus} />
           </div>
         ) : (
-          <span className="whitespace-nowrap rounded-full border border-[#ace3d9] bg-[#eaf9f5] px-[11px] py-[7px] text-[11px] font-bold text-[#167b74]">
+          <span className="whitespace-nowrap rounded-full border border-[#bfdbfe] bg-accent px-[11px] py-[7px] text-[11px] font-bold text-primary">
             Read only
           </span>
         ),
@@ -165,18 +165,18 @@ export default function CompanyMaster({ companies }) {
     <>
       <div className="flex h-full min-h-0 flex-col gap-[18px] max-[600px]:gap-3">
         <section
-          className="-mx-[34px] flex min-h-[76px] shrink-0 items-center justify-between gap-6 border-b border-[#dce5ed] bg-white px-[34px] py-3.5 shadow-[0_5px_17px_rgb(23_52_84/10%)] max-[800px]:-mx-[23px] max-[800px]:px-[23px] max-[600px]:-mx-3.5 max-[600px]:min-h-0 max-[600px]:flex-col max-[600px]:items-stretch max-[600px]:gap-3 max-[600px]:px-3.5 max-[600px]:py-[13px]"
+          className="-mx-[34px] flex min-h-[70px] shrink-0 items-center justify-between gap-6 border-b border-[#dce5ed] bg-white px-[34px] py-1.5 shadow-[0_5px_17px_rgb(23_52_84/10%)] max-[800px]:-mx-[23px] max-[800px]:px-[23px] max-[600px]:-mx-3.5 max-[600px]:min-h-0 max-[600px]:flex-col max-[600px]:items-stretch max-[600px]:gap-3 max-[600px]:px-3.5 max-[600px]:py-[13px]"
           aria-labelledby="master-list-title"
         >
           <h1
-            className="flex min-w-0 items-center gap-[9px] text-[21px] font-bold leading-tight text-[#273b54] max-[600px]:text-[19px] [&_svg]:size-[21px] [&_svg]:shrink-0 [&_svg]:text-[#078c7e]"
+            className="flex min-w-0 items-center gap-[9px] text-[21px] font-bold leading-tight text-[#273b54] max-[600px]:text-[19px] [&_svg]:size-[21px] [&_svg]:shrink-0 [&_svg]:text-primary"
             id="master-list-title"
           >
             <Building2 aria-hidden="true" />
             Companies
           </h1>
           <div className="flex items-center justify-end gap-2.5 max-[600px]:w-full">
-            <label className="flex h-[38px] w-[clamp(190px,23vw,320px)] items-center gap-2 rounded-[7px] border border-[#ccd9e5] bg-white px-[11px] text-[#7a8ca2] transition-[border-color,box-shadow] focus-within:border-[#6e9caa] focus-within:shadow-[0_0_0_3px_rgb(14_179_158/12%)] max-[600px]:w-auto max-[600px]:flex-1">
+            <label className="flex h-[38px] w-[clamp(190px,23vw,320px)] items-center gap-2 rounded-[7px] border border-[#ccd9e5] bg-white px-[11px] text-[#7a8ca2] transition-[border-color,box-shadow] focus-within:border-primary focus-within:shadow-[0_0_0_3px_rgb(37_99_235/12%)] max-[600px]:w-auto max-[600px]:flex-1">
               <Search className="size-[17px] shrink-0" aria-hidden="true" />
               <span className="sr-only">Search companies</span>
               <input
@@ -189,7 +189,8 @@ export default function CompanyMaster({ companies }) {
             </label>
             {canManage ? (
               <Button
-                className="bg-[#111827] text-white shadow-[0_3px_8px_rgb(17_24_39/18%)] hover:bg-[#283548]"
+                variant="secondary"
+                className="shadow-[0_3px_8px_rgb(20_47_80/18%)]"
                 size="icon"
                 aria-label="Create company"
                 title="Create company"
@@ -198,7 +199,7 @@ export default function CompanyMaster({ companies }) {
                 <Plus aria-hidden="true" />
               </Button>
             ) : (
-              <span className="whitespace-nowrap rounded-full border border-[#ace3d9] bg-[#eaf9f5] px-[11px] py-[7px] text-[11px] font-bold text-[#167b74]">
+              <span className="whitespace-nowrap rounded-full border border-[#bfdbfe] bg-accent px-[11px] py-[7px] text-[11px] font-bold text-primary">
                 Read-only access
               </span>
             )}

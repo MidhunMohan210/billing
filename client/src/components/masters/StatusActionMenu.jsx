@@ -60,7 +60,7 @@ export function StatusActionMenu({ record, disabled = false, disabledReason, onS
         <button
           type="button"
           role="menuitem"
-          className={cn("flex min-h-[34px] w-full cursor-pointer select-none items-center gap-2 rounded-[5px] px-[9px] py-[7px] text-left text-xs font-semibold outline-none hover:bg-[#e9eef3] focus-visible:bg-[#e9eef3] disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:size-[15px]", isInactive ? "text-[#315578] hover:text-[#173454]" : "text-[#a5483d] hover:bg-[#fff0ee] hover:text-[#953b31] focus-visible:bg-[#fff0ee] focus-visible:text-[#953b31]")}
+          className={cn("flex min-h-[34px] w-full cursor-pointer select-none items-center gap-2 rounded-[5px] px-[9px] py-[7px] text-left text-xs font-semibold outline-none hover:bg-accent focus-visible:bg-accent disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:size-[15px]", isInactive ? "text-[#315578] hover:text-[#173454]" : "text-[#a5483d] hover:bg-[#fff0ee] hover:text-[#953b31] focus-visible:bg-[#fff0ee] focus-visible:text-[#953b31]")}
           disabled={disabled}
           title={disabled ? disabledReason : undefined}
           onClick={() => {

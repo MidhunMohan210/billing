@@ -1,50 +1,55 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Eye, EyeOff, ReceiptText } from "lucide-react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation } from "@tanstack/react-query";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
+const email = z.string().trim().toLowerCase().max(254, "Enter a valid email.")
+  .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Enter a valid email.");
+const registerSchema = z.object({
+  name: z.string().trim().min(1, "Name is required.").max(100, "Name must be at most 100 characters."),
+  phone: z.string().trim().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number."),
+  email,
+  password: z.string().min(8, "Password must be at least 8 characters.")
+    .refine((value) => new TextEncoder().encode(value).length <= 72, "Password must be at most 72 bytes."),
+});
+const loginSchema = z.object({
+  email,
+  password: z.string().min(1, "Password is required.")
+    .refine((value) => new TextEncoder().encode(value).length <= 72, "Password must be at most 72 bytes."),
+});
+
 export default function AuthForm({ mode, onAuth }) {
   const registering = mode === "register";
-  const [form, setForm] = useState({ name: "", email: "", phone: "", password: "" });
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const { register, handleSubmit, formState: { errors } } = useForm({
+    resolver: zodResolver(registering ? registerSchema : loginSchema),
+    defaultValues: { name: "", email: "", phone: "", password: "" },
+  });
+  const mutation = useMutation({
+    mutationFn: async (values) => {
+      const { data } = await api.post(`/api/auth/${mode}`, values);
+      return data.user;
+    },
+    onSuccess: (user) => onAuth(user),
+  });
+  const fieldError = Object.values(errors).find(Boolean)?.message;
+  const requestError = mutation.error;
+  const error = fieldError || (requestError && (
+    [502, 503].includes(requestError.response?.status)
+      ? "The API is unavailable. Check that the backend is running."
+      : requestError.response?.data?.message || "Unable to connect. Please try again."
+  ));
 
-  function update(event) {
-    setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
-  }
-
-  async function submit(event) {
-    event.preventDefault();
-    if (loading) return;
-    setError("");
-
-    if (registering && !form.name.trim()) return setError("Name is required.");
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) return setError("Enter a valid email.");
-    if (registering && form.password.length < 8) return setError("Password must be at least 8 characters.");
-    if (registering && new TextEncoder().encode(form.password).length > 72) return setError("Password must be at most 72 bytes.");
-    if (!form.password) return setError("Password is required.");
-
-    setLoading(true);
-    try {
-      const payload = registering
-        ? { name: form.name.trim(), email: form.email.trim(), phone: form.phone.trim(), password: form.password }
-        : { email: form.email.trim(), password: form.password };
-      const { data } = await api.post(`/api/auth/${mode}`, payload);
-      onAuth(data.user);
-    } catch (requestError) {
-      const status = requestError.response?.status;
-      setError(
-        status === 502 || status === 503
-          ? "The API is unavailable. Check that the backend is running."
-          : requestError.response?.data?.message || "Unable to connect. Please try again.",
-      );
-    } finally {
-      setLoading(false);
-    }
+  function submit(values) {
+    if (mutation.isPending) return;
+    mutation.mutate(values);
   }
 
   return (
@@ -77,39 +82,39 @@ export default function AuthForm({ mode, onAuth }) {
               {registering ? "Start making every sale easier." : "Log in to keep your business moving."}
             </p>
 
-            <form onSubmit={submit} className="mt-8 space-y-4">
+            <form onSubmit={handleSubmit(submit)} onChange={() => { if (mutation.isError) mutation.reset(); }} noValidate className="mt-8 space-y-4">
               {registering && <>
                 <div className="space-y-1.5">
                   <Label htmlFor="name" className="text-xs font-medium text-[#242424]">Name</Label>
-                  <Input id="name" name="name" autoComplete="name" placeholder="Your full name" required maxLength={100} value={form.name} onChange={update} className="h-11 border-[#e7e7e7] text-sm placeholder:text-[#b5b5b5]" />
+                  <Input id="name" autoComplete="name" placeholder="Your full name" required maxLength={100} aria-invalid={Boolean(errors.name)} {...register("name")} className="h-11 border-[#e7e7e7] text-sm placeholder:text-[#b5b5b5]" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="phone" className="text-xs font-medium text-[#242424]">Phone (optional)</Label>
-                  <Input id="phone" name="phone" type="tel" autoComplete="tel" placeholder="Your phone number" maxLength={30} value={form.phone} onChange={update} className="h-11 border-[#e7e7e7] text-sm placeholder:text-[#b5b5b5]" />
+                  <Label htmlFor="phone" className="text-xs font-medium text-[#242424]">Phone</Label>
+                  <Input id="phone" type="tel" inputMode="numeric" autoComplete="tel" placeholder="Your phone number" required maxLength={10} aria-invalid={Boolean(errors.phone)} {...register("phone")} className="h-11 border-[#e7e7e7] text-sm placeholder:text-[#b5b5b5]" />
                 </div>
               </>}
               <div className="space-y-1.5">
                 <Label htmlFor="email" className="text-xs font-medium text-[#242424]">Email</Label>
-                <Input id="email" name="email" type="email" autoComplete="email" placeholder="Enter your email" required maxLength={254} value={form.email} onChange={update} className="h-11 border-[#e7e7e7] text-sm placeholder:text-[#b5b5b5]" />
+                <Input id="email" type="email" autoComplete="email" placeholder="Enter your email" required maxLength={254} aria-invalid={Boolean(errors.email)} {...register("email")} className="h-11 border-[#e7e7e7] text-sm placeholder:text-[#b5b5b5]" />
               </div>
               <div className="space-y-1.5">
                 <Label htmlFor="password" className="text-xs font-medium text-[#242424]">Password</Label>
                 <div className="relative">
-                  <Input id="password" name="password" type={showPassword ? "text" : "password"} autoComplete={registering ? "new-password" : "current-password"} placeholder="Enter your password" required minLength={registering ? 8 : undefined} value={form.password} onChange={update} className="h-11 border-[#e7e7e7] pr-11 text-sm placeholder:text-[#b5b5b5]" />
+                  <Input id="password" type={showPassword ? "text" : "password"} autoComplete={registering ? "new-password" : "current-password"} placeholder="Enter your password" required minLength={registering ? 8 : undefined} aria-invalid={Boolean(errors.password)} {...register("password")} className="h-11 border-[#e7e7e7] pr-11 text-sm placeholder:text-[#b5b5b5]" />
                   <button type="button" onClick={() => setShowPassword((current) => !current)} className="absolute inset-y-0 right-3 flex items-center text-[#8f8f8f] hover:text-[#242424]" aria-label={showPassword ? "Hide password" : "Show password"}>
                     {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                   </button>
                 </div>
               </div>
               {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-              <Button type="submit" className="mt-2 h-11 w-full rounded-full bg-[#181818] text-sm font-medium text-white hover:bg-[#333]" disabled={loading}>
-                {loading ? "Please wait…" : registering ? "Create account" : "Log in"}
+              <Button type="submit" className="mt-2 h-11 w-full rounded-full bg-primary text-sm font-medium text-primary-foreground hover:bg-primary/90" disabled={mutation.isPending}>
+                {mutation.isPending ? "Please wait…" : registering ? "Create account" : "Log in"}
               </Button>
             </form>
 
             <p className="mt-7 text-center text-xs text-[#777]">
               {registering ? "Already have an account? " : "Don’t have an account? "}
-              <Link className="font-semibold text-[#171717] hover:underline" to={registering ? "/login" : "/register"}>
+              <Link className="font-semibold text-primary hover:underline" to={registering ? "/login" : "/register"}>
                 {registering ? "Log in" : "Sign up here"}
               </Link>
             </p>

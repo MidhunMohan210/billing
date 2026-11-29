@@ -78,12 +78,12 @@ function PageHeading({ icon: Icon, eyebrow, title, description, action }) {
             {eyebrow}
           </p>
         )}
-        <h1 className="flex items-center gap-3 text-[clamp(20px,1.8vw,25px)] font-extrabold tracking-[.13em] text-[#728198] uppercase max-[600px]:gap-[7px] max-[600px]:text-[17px] max-[600px]:tracking-[.08em] [&_svg]:shrink-0 [&_svg]:text-[#078c7e]">
+        <h1 className="flex items-center gap-3 text-[clamp(20px,1.8vw,25px)] font-extrabold tracking-[.13em] text-[#23354d] uppercase max-[600px]:gap-[7px] max-[600px]:text-[17px] max-[600px]:tracking-[.08em] [&_svg]:shrink-0 [&_svg]:text-primary">
           {" "}
           <Icon size={23} strokeWidth={2} aria-hidden="true" />
           {title}
         </h1>
-        <p className="mt-[7px] text-base leading-6 text-[#7385a1] max-[800px]:text-sm max-[600px]:mt-1.5 max-[600px]:text-[13px]">
+        <p className="mt-[7px] text-base leading-6 text-[#52677f] max-[800px]:text-sm max-[600px]:mt-1.5 max-[600px]:text-[13px]">
           {description}
         </p>
       </div>
@@ -98,13 +98,15 @@ function QueryState({
   description,
   onRetry,
   onLogout,
+  loggingOut = false,
+  logoutError = "",
 }) {
   return (
-    <main className="grid min-h-dvh place-items-center bg-[#f4f7fa] p-6 font-sans text-[#23354d]">
-      <div className="grid w-[min(100%,430px)] justify-items-center gap-2.5 rounded-xl border border-[#d9e4ef] bg-white p-[38px] text-center shadow-[0_8px_30px_#17345412] [&>svg]:size-[34px] [&>svg]:text-[#087e75]">
+    <main className="grid min-h-dvh place-items-center bg-[#f8fafc] p-6 font-sans text-[#23354d]">
+      <div className="grid w-[min(100%,430px)] justify-items-center gap-2.5 rounded-xl border border-[#d9e4ef] bg-white p-[38px] text-center shadow-[0_8px_30px_#17345412] [&>svg]:size-[34px] [&>svg]:text-primary">
         {loading ? (
           <LoaderCircle
-            className="animate-spin text-[#0b9f8d]"
+            className="animate-spin text-primary"
             aria-hidden="true"
           />
         ) : (
@@ -121,11 +123,12 @@ function QueryState({
             </Button>
           )}
           {onLogout && (
-            <Button variant="outline" onClick={onLogout}>
-              Log out
+            <Button variant="outline" onClick={onLogout} disabled={loggingOut}>
+              {loggingOut ? "Signing out…" : "Log out"}
             </Button>
           )}
         </div>
+        {logoutError && <p role="alert" className="text-sm text-destructive">{logoutError}</p>}
       </div>
     </main>
   );
@@ -144,7 +147,7 @@ function PlaceholderScreen({ section, master, onNavigate }) {
           description={masterItem.description}
           action={
             master === "units" ? (
-              <span className="whitespace-nowrap rounded-full border border-[#ace3d9] bg-[#eaf9f5] px-[11px] py-[7px] text-[11px] font-bold text-[#167b74]">
+              <span className="whitespace-nowrap rounded-full border border-[#bfdbfe] bg-accent px-[11px] py-[7px] text-[11px] font-bold text-primary">
                 Application constants · read only
               </span>
             ) : null
@@ -174,7 +177,7 @@ function PlaceholderScreen({ section, master, onNavigate }) {
         }
       />
       <div className="flex min-h-[396px] flex-col items-center justify-center gap-[11px] rounded-[10px] border border-[#d9e4ef] bg-white text-center shadow-[0_2px_4px_#1c3d5e1c] max-[600px]:min-h-[324px] max-[600px]:p-[18px]">
-        <div className="grid size-[49px] place-items-center rounded-xl bg-[#e8f8f5] text-[#087e75]">
+        <div className="grid size-[49px] place-items-center rounded-xl bg-accent text-primary">
           <LayoutDashboard size={23} strokeWidth={1.8} />
         </div>
         <h2 className="text-[17px] font-bold">
@@ -287,23 +290,19 @@ export default function Dashboard({ user, onLogout }) {
     ? parts[1]
     : "company";
 
-  function selectCompany(companyId) {
-    if (companyId === selectedCompanyId) return;
+  function switchWorkspace(companyId, branchId) {
+    if (!activeCompanies.some((company) => String(company._id) === companyId)) return false;
+    const availableBranches = queryClient.getQueryData(companyKeys.branches(companyId)) ?? [];
+    if (!availableBranches.some((branch) => branch.is_active !== false && String(branch._id) === branchId)) return false;
+    if (companyId === selectedCompanyId && branchId === selectedBranchId) return true;
     dispatch(setSelectedCompanyId(companyId));
-    queryClient.removeQueries({ queryKey: companyKeys.workspaceData });
-    queryClient.invalidateQueries({
-      queryKey: companyKeys.branches(companyId),
-    });
-  }
-
-  function selectBranch(branchId) {
-    if (!activeBranches.some((branch) => String(branch._id) === branchId))
-      return;
     dispatch(setSelectedBranchId(branchId));
     queryClient.removeQueries({ queryKey: companyKeys.workspaceData });
+    return true;
   }
 
   async function logout() {
+    if (loggingOut) return;
     setLoggingOut(true);
     setLogoutError("");
     try {
@@ -323,6 +322,8 @@ export default function Dashboard({ user, onLogout }) {
         title="Loading your workspace"
         description="Fetching the companies you can access…"
         onLogout={logout}
+        loggingOut={loggingOut}
+        logoutError={logoutError}
       />
     );
   }
@@ -336,12 +337,14 @@ export default function Dashboard({ user, onLogout }) {
         }
         onRetry={companiesQuery.refetch}
         onLogout={logout}
+        loggingOut={loggingOut}
+        logoutError={logoutError}
       />
     );
   }
   if (!activeCompanies.length) {
     return (
-      <CreateCompany user={user} onLogout={logout} companies={companies} />
+      <CreateCompany user={user} onLogout={logout} loggingOut={loggingOut} logoutError={logoutError} companies={companies} />
     );
   }
 
@@ -354,7 +357,7 @@ export default function Dashboard({ user, onLogout }) {
   if (branchesQuery.isError) {
     content = (
       <div className="flex min-h-[396px] flex-col items-center justify-center gap-[11px] rounded-[10px] border border-[#d9e4ef] bg-white text-center shadow-[0_2px_4px_#1c3d5e1c] max-[600px]:min-h-[324px] max-[600px]:p-[18px]">
-        <div className="grid size-[49px] place-items-center rounded-xl bg-[#e8f8f5] text-[#087e75]">
+        <div className="grid size-[49px] place-items-center rounded-xl bg-accent text-primary">
           <Building2 aria-hidden="true" />
         </div>
         <h2 className="text-[17px] font-bold">Could not load branches</h2>
@@ -374,7 +377,7 @@ export default function Dashboard({ user, onLogout }) {
         aria-live="polite"
       >
         <LoaderCircle
-          className="animate-spin text-[#0b9f8d]"
+          className="animate-spin text-primary"
           aria-hidden="true"
         />
         <h2 className="text-[17px] font-bold">Loading workspace</h2>
@@ -386,7 +389,7 @@ export default function Dashboard({ user, onLogout }) {
   } else if (!preferredBranchId) {
     content = (
       <div className="flex min-h-[396px] flex-col items-center justify-center gap-[11px] rounded-[10px] border border-[#d9e4ef] bg-white text-center shadow-[0_2px_4px_#1c3d5e1c] max-[600px]:min-h-[324px] max-[600px]:p-[18px]">
-        <div className="grid size-[49px] place-items-center rounded-xl bg-[#e8f8f5] text-[#087e75]">
+        <div className="grid size-[49px] place-items-center rounded-xl bg-accent text-primary">
           <Building2 aria-hidden="true" />
         </div>
         <h2 className="text-[17px] font-bold">No active branch available</h2>
@@ -420,10 +423,9 @@ export default function Dashboard({ user, onLogout }) {
       user={user}
       companies={activeCompanies}
       companyId={selectedCompany ? String(selectedCompany._id) : ""}
-      onCompanyChange={selectCompany}
       branches={activeBranches}
       branchId={selectedBranch ? String(selectedBranch._id) : ""}
-      onBranchChange={selectBranch}
+      onSwitchWorkspace={switchWorkspace}
       section={section}
       master={master}
       onNavigate={navigate}

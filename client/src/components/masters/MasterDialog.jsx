@@ -33,7 +33,7 @@ export function ConfirmationDialog({ title, description, confirmLabel, destructi
       {error && <p className="rounded-md border border-[#efcbc6] bg-[#fff3f1] px-3 py-2.5 text-xs text-[#ad4438]" role="alert">{error}</p>}
       <div className="flex items-center justify-end gap-2 pt-0.5 max-[600px]:flex-col-reverse max-[600px]:items-stretch max-[600px]:[&_button]:w-full">
         <Button type="button" variant="outline" onClick={onCancel} disabled={pending}>Cancel</Button>
-        <Button className={destructive ? undefined : "bg-[#0b9f8d] text-white hover:bg-[#087e75]"} type="button" variant={destructive ? "destructive" : "default"} onClick={onConfirm} disabled={pending}>
+        <Button className={destructive ? undefined : "bg-primary text-primary-foreground hover:bg-primary/90"} type="button" variant={destructive ? "destructive" : "default"} onClick={onConfirm} disabled={pending}>
           {pending ? "Saving…" : confirmLabel}
         </Button>
       </div>

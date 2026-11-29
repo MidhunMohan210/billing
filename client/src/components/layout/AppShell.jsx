@@ -2,11 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import {
   BadgeIndianRupee,
   BarChart3,
-  BriefcaseBusiness,
   Building2,
-  Check,
   ChevronDown,
-  ChevronRight,
   CreditCard,
   Layers3,
   Package,
@@ -22,6 +19,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { AppHeader } from "@/components/layout/AppHeader";
+import { WorkspaceDialog } from "@/components/layout/WorkspaceDialog";
 import {
   MASTER_ITEMS,
   REPORT_ITEMS,
@@ -48,12 +46,7 @@ const TRANSACTION_ICONS = {
   receipt: ReceiptText,
   payment: CreditCard,
 };
-const MENU_TONES = [
-  "bg-[#dce4ec] text-[#64748b]",
-  "bg-[#e8f0fb] text-[#3d6ba8]",
-  "bg-[#fff0e3] text-[#a86732]",
-  "bg-[#f0eafb] text-[#7b5fa8]",
-];
+const MENU_TONE = "bg-accent text-primary";
 
 function allowed(user, kind, id) {
   const list = kind === "master" ? user.allowed_masters : user.allowed_modules;
@@ -64,10 +57,9 @@ export function AppShell({
   user,
   companies,
   companyId,
-  onCompanyChange,
   branches,
   branchId,
-  onBranchChange,
+  onSwitchWorkspace,
   section,
   master,
   onNavigate,
@@ -77,9 +69,8 @@ export function AppShell({
   children,
 }) {
   const [sidebarFlyout, setSidebarFlyout] = useState(null);
-  const [workspacePicker, setWorkspacePicker] = useState(null);
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [flyoutTop, setFlyoutTop] = useState(160);
-  const workspaceButtonRef = useRef(null);
   const mastersButtonRef = useRef(null);
   const flyoutRef = useRef(null);
   const [topMenu, setTopMenu] = useState(null);
@@ -98,22 +89,17 @@ export function AppShell({
   useEffect(() => {
     if (!sidebarFlyout) return;
     function closeOutside(event) {
-      const activeButton =
-        sidebarFlyout === "workspace"
-          ? workspaceButtonRef.current
-          : mastersButtonRef.current;
+      const activeButton = mastersButtonRef.current;
       if (
         !activeButton?.contains(event.target) &&
         !flyoutRef.current?.contains(event.target)
       ) {
         setSidebarFlyout(null);
-        setWorkspacePicker(null);
       }
     }
     function closeEscape(event) {
       if (event.key === "Escape") {
         setSidebarFlyout(null);
-        setWorkspacePicker(null);
       }
     }
     document.addEventListener("pointerdown", closeOutside);
@@ -135,14 +121,12 @@ export function AppShell({
           ),
         ),
       );
-    setWorkspacePicker(null);
     setSidebarFlyout((current) => (current === name ? null : name));
   }
 
   function go(module) {
     setTopMenu(null);
     setSidebarFlyout(null);
-    setWorkspacePicker(null);
     setMobileRailOpen(false);
     onNavigate(
       module === "masters"
@@ -154,7 +138,6 @@ export function AppShell({
   function goMaster(item) {
     setTopMenu(null);
     setSidebarFlyout(null);
-    setWorkspacePicker(null);
     setMobileRailOpen(false);
     onNavigate(`/dashboard/masters/${item}`);
   }
@@ -168,23 +151,13 @@ export function AppShell({
   const isMasterList =
     section === "masters" && (master === "company" || master === "branch");
   const railLinkClass =
-    "grid h-[59px] w-[59px] cursor-pointer place-items-center border border-l-0 border-white/10 text-[#bfd1e7] transition-colors hover:bg-white/10 hover:text-white max-[800px]:h-[52px]";
-  const isCompanyPicker = workspacePicker === "company";
-  const workspaceOptions = isCompanyPicker ? companies : branches;
-  const selectedWorkspaceId = isCompanyPicker ? companyId : branchId;
-  const WorkspaceIcon = isCompanyPicker ? Building2 : Store;
-
-  function selectWorkspaceOption(id) {
-    if (isCompanyPicker) onCompanyChange(id);
-    else onBranchChange(id);
-    setWorkspacePicker(null);
-  }
+    "grid h-[59px] w-[59px] cursor-pointer place-items-center border border-l-0 border-white/10 text-[#bfd1e7] transition-colors hover:bg-primary/80 hover:text-white max-[800px]:h-[52px]";
 
   return (
-    <div className="grid min-h-dvh grid-cols-[59px_minmax(0,1fr)] bg-white font-sans text-[#23354d] max-[600px]:block">
+    <div className="grid min-h-dvh grid-cols-[59px_minmax(0,1fr)] bg-background font-sans text-[#23354d] max-[600px]:block">
       <aside
         className={cn(
-          "sticky top-0 z-30 flex h-dvh w-[59px] flex-col overflow-hidden border-r border-white/10 bg-[#123154] max-[600px]:fixed max-[600px]:left-0 max-[600px]:-translate-x-full max-[600px]:transition-transform max-[600px]:shadow-[7px_0_18px_#13233d20]",
+          "sticky top-0 z-30 flex h-dvh w-[59px] flex-col overflow-hidden border-r border-white/10 bg-[#142f50] max-[600px]:fixed max-[600px]:left-0 max-[600px]:-translate-x-full max-[600px]:transition-transform max-[600px]:shadow-[7px_0_18px_#13233d20]",
           mobileRailOpen && "max-[600px]:translate-x-0",
         )}
         aria-label="Sidebar navigation"
@@ -202,28 +175,13 @@ export function AppShell({
           />
         </button>
         <div className="grid min-h-0 gap-0 overflow-hidden pt-2">
-          <button
-            ref={workspaceButtonRef}
-            className={cn(
-              railLinkClass,
-              sidebarFlyout === "workspace" && "bg-white/10 text-white",
-            )}
-            type="button"
-            onClick={() => toggleSidebarFlyout("workspace", workspaceButtonRef)}
-            title="Workspace"
-            aria-label="Workspace"
-            aria-expanded={sidebarFlyout === "workspace"}
-            aria-controls="workspace-flyout"
-          >
-            <BriefcaseBusiness size={19} />
-          </button>
           {masters.length > 0 && (
             <button
               ref={mastersButtonRef}
               className={cn(
                 railLinkClass,
                 (section === "masters" || sidebarFlyout === "masters") &&
-                  "bg-white/10 text-white",
+                  "bg-primary text-white",
               )}
               type="button"
               onClick={() => toggleSidebarFlyout("masters", mastersButtonRef)}
@@ -241,7 +199,7 @@ export function AppShell({
             <button
               className={cn(
                 railLinkClass,
-                section === "settings" && "bg-white/10 text-white",
+                section === "settings" && "bg-primary text-white",
               )}
               type="button"
               onClick={() => go("settings")}
@@ -254,109 +212,7 @@ export function AppShell({
         </div>
       </aside>
 
-      {sidebarFlyout === "workspace" && (
-        <div
-          id="workspace-flyout"
-          ref={flyoutRef}
-          className="fixed left-[59px] z-45 w-80 max-w-[calc(100vw-68px)] rounded-r-[9px] border border-[#e5eaf0] bg-white px-3 pt-[18px] pb-3 shadow-[7px_11px_23px_rgb(23_52_84/12%)] max-[600px]:w-[min(310px,calc(100vw-59px))] max-[600px]:p-4"
-          style={{ top: flyoutTop }}
-          aria-label="Workspace menu"
-        >
-          <div className="px-2 pb-3 text-[11px] font-extrabold tracking-[.06em] text-[#8b9db6] uppercase">
-            Context
-          </div>
-          <div className="grid">
-            <button
-              type="button"
-              className={cn(
-                "grid h-[52px] min-w-0 cursor-pointer grid-cols-[34px_minmax(0,1fr)_20px] items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold text-[#293e59] transition-colors hover:bg-[#ebeff3] hover:text-[#253b53]",
-                workspacePicker === "company" && "bg-[#dce4ec] text-[#253b53]",
-              )}
-              onClick={() =>
-                setWorkspacePicker((current) =>
-                  current === "company" ? null : "company",
-                )
-              }
-              aria-expanded={workspacePicker === "company"}
-            >
-              <span className="grid place-items-center text-[#64748b]">
-                <Building2 size={19} aria-hidden="true" />
-              </span>
-              <span>Switch Company</span>
-              <ChevronRight
-                className="justify-self-end"
-                size={18}
-                aria-hidden="true"
-              />
-            </button>
-            <button
-              type="button"
-              className={cn(
-                "grid h-[52px] min-w-0 cursor-pointer grid-cols-[34px_minmax(0,1fr)_20px] items-center gap-2 rounded-lg px-3 text-left text-sm font-semibold text-[#293e59] transition-colors hover:bg-[#ebeff3] hover:text-[#253b53] disabled:cursor-not-allowed disabled:opacity-50",
-                workspacePicker === "branch" && "bg-[#dce4ec] text-[#253b53]",
-              )}
-              onClick={() =>
-                setWorkspacePicker((current) =>
-                  current === "branch" ? null : "branch",
-                )
-              }
-              aria-expanded={workspacePicker === "branch"}
-              disabled={!branches.length}
-            >
-              <span className="grid place-items-center text-[#64748b]">
-                <Store size={19} aria-hidden="true" />
-              </span>
-              <span>Switch Branch</span>
-              <ChevronRight
-                className="justify-self-end"
-                size={18}
-                aria-hidden="true"
-              />
-            </button>
-          </div>
-          {workspacePicker && (
-            <div
-              className="absolute top-0 left-[calc(100%+8px)] w-[280px] rounded-[9px] border border-[#e5eaf0] bg-white p-[15px] shadow-[7px_11px_23px_rgb(23_52_84/14%)] max-[800px]:static max-[800px]:mt-2.5 max-[800px]:w-full max-[800px]:shadow-none"
-              aria-label={`Select ${workspacePicker}`}
-            >
-              <div className="px-2 pb-[11px] text-[11px] font-extrabold tracking-[.03em] text-[#8b9db6] uppercase">
-                Select {isCompanyPicker ? "Company" : "Branch"}
-              </div>
-              <div className="grid gap-[5px]">
-                {workspaceOptions.map((option) => {
-                  const id = String(option._id ?? option.id);
-                  const label = isCompanyPicker
-                    ? (option.company_name ?? option.name)
-                    : (option.branch_name ?? option.name);
-                  const isSelected = id === selectedWorkspaceId;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      className={cn(
-                        "grid min-h-[45px] min-w-0 cursor-pointer grid-cols-[34px_minmax(0,1fr)_18px] items-center gap-2 rounded-lg px-[9px] py-1.5 text-left text-[13px] font-semibold text-[#173454] transition-colors hover:bg-[#ebeff3]",
-                        isSelected && "bg-[#dce4ec] text-[#253b53]",
-                      )}
-                      onClick={() => selectWorkspaceOption(id)}
-                    >
-                      <span
-                        className={cn(
-                          "grid size-[31px] place-items-center rounded-[7px] bg-[#eef3fa] text-[#64748b]",
-                          isSelected && "bg-[#ebeff3] text-[#253b53]",
-                        )}
-                      >
-                        <WorkspaceIcon size={17} aria-hidden="true" />
-                      </span>
-                      <span>{label}</span>
-                      {isSelected && <Check size={16} aria-hidden="true" />}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+      {workspaceOpen && <WorkspaceDialog companies={companies} companyId={companyId} branchId={branchId} onSwitch={onSwitchWorkspace} onClose={() => setWorkspaceOpen(false)} />}
 
       {sidebarFlyout === "masters" && (
         <div
@@ -378,18 +234,13 @@ export function AppShell({
                   key={item.id}
                   type="button"
                   className={cn(
-                    "flex min-w-0 cursor-pointer items-center gap-2.5 rounded-md p-[9px] text-left text-xs font-semibold text-[#173454] transition-colors hover:bg-[#ebeff3] hover:text-[#253b53]",
+                    "flex min-w-0 cursor-pointer items-center gap-2.5 rounded-md p-[9px] text-left text-xs font-semibold text-[#173454] transition-colors hover:bg-accent hover:text-primary",
                     active &&
-                      "bg-[#dce4ec] text-[#253b53] shadow-[inset_0_0_0_1px_#cbd6e1]",
+                      "bg-accent text-primary shadow-[inset_0_0_0_1px_#bfdbfe]",
                   )}
                   onClick={() => goMaster(item.id)}
                 >
-                  <span
-                    className={cn(
-                      "grid size-[26px] shrink-0 place-items-center rounded-[5px] bg-[#f3f6fa] text-[#64748b]",
-                      active && "bg-[#ebeff3] text-[#253b53]",
-                    )}
-                  >
+                  <span className="grid size-[26px] shrink-0 place-items-center rounded-[5px] bg-accent text-primary">
                     <Icon size={16} />
                   </span>
                   <span>{item.id === "users" ? "Users" : item.label}</span>
@@ -417,6 +268,8 @@ export function AppShell({
           branchName={
             selectedBranch?.branch_name ?? selectedBranch?.name ?? "No branch"
           }
+          onOpenWorkspace={() => { setSidebarFlyout(null); setWorkspaceOpen(true); }}
+          workspaceOpen={workspaceOpen}
           mobileRailOpen={mobileRailOpen}
           onToggleMobileNavigation={() => {
             setSidebarFlyout(null);
@@ -435,11 +288,11 @@ export function AppShell({
             <div
               className={cn(
                 "flex shrink-0 items-stretch border-b-[3px] border-transparent",
-                section === "dashboard" && "border-[#253b53]",
+                section === "dashboard" && "border-primary",
               )}
             >
               <button
-                className="flex shrink-0 cursor-pointer items-center px-[13px] pt-[3px] text-sm font-bold whitespace-nowrap text-[#315578] transition-colors hover:text-[#253b53] max-[1250px]:px-[9px] max-[800px]:text-xs"
+                className="flex shrink-0 cursor-pointer items-center px-[13px] pt-[3px] text-sm font-bold whitespace-nowrap text-[#315578] transition-colors hover:text-primary max-[1250px]:px-[9px] max-[800px]:text-xs"
                 type="button"
                 onClick={() => go("dashboard")}
                 aria-current={section === "dashboard" ? "page" : undefined}
@@ -452,11 +305,11 @@ export function AppShell({
                 className={cn(
                   "flex shrink-0 items-stretch border-b-[3px] border-transparent",
                   transactions.some((item) => item.id === section) &&
-                    "border-[#253b53]",
+                    "border-primary",
                 )}
               >
                 <button
-                  className="flex shrink-0 cursor-pointer items-center px-[13px] pt-[3px] text-sm font-bold whitespace-nowrap text-[#315578] transition-colors hover:text-[#253b53] max-[1250px]:px-[9px] max-[800px]:text-xs [&_svg]:ml-1.5"
+                  className="flex shrink-0 cursor-pointer items-center px-[13px] pt-[3px] text-sm font-bold whitespace-nowrap text-[#315578] transition-colors hover:text-primary max-[1250px]:px-[9px] max-[800px]:text-xs [&_svg]:ml-1.5"
                   type="button"
                   onClick={() =>
                     setTopMenu(
@@ -473,11 +326,11 @@ export function AppShell({
               <div
                 className={cn(
                   "flex shrink-0 items-stretch border-b-[3px] border-transparent",
-                  section === "reports" && "border-[#253b53]",
+                  section === "reports" && "border-primary",
                 )}
               >
                 <button
-                  className="flex shrink-0 cursor-pointer items-center px-[13px] pt-[3px] text-sm font-bold whitespace-nowrap text-[#315578] transition-colors hover:text-[#253b53] max-[1250px]:px-[9px] max-[800px]:text-xs [&_svg]:ml-1.5"
+                  className="flex shrink-0 cursor-pointer items-center px-[13px] pt-[3px] text-sm font-bold whitespace-nowrap text-[#315578] transition-colors hover:text-primary max-[1250px]:px-[9px] max-[800px]:text-xs [&_svg]:ml-1.5"
                   type="button"
                   onClick={() =>
                     setTopMenu(topMenu === "reports" ? null : "reports")
@@ -489,10 +342,10 @@ export function AppShell({
               </div>
             )}
           </div>
-          <div className="ml-auto flex items-center gap-[9px] bg-white pl-[9px] max-[800px]:pl-1">
+          {/* <div className="ml-auto flex items-center gap-[9px] bg-white pl-[9px] max-[800px]:pl-1">
             {allowed(user, "module", "sales") && (
               <button
-                className="flex h-[42px] cursor-not-allowed items-center gap-1 rounded-[5px] bg-[#0eb39e] px-[15px] font-bold whitespace-nowrap text-white shadow-[0_2px_5px_#142d4d1f] max-[800px]:h-[35px] max-[800px]:px-[9px] max-[800px]:text-[11px] max-[600px]:w-[33px] max-[600px]:justify-center max-[600px]:overflow-hidden max-[600px]:px-0 max-[600px]:text-[0px]"
+                className="flex h-[42px] cursor-not-allowed items-center gap-1 rounded-[5px] bg-primary px-[15px] font-bold whitespace-nowrap text-white shadow-[0_2px_5px_#142d4d1f] max-[800px]:h-[35px] max-[800px]:px-[9px] max-[800px]:text-[11px] max-[600px]:w-[33px] max-[600px]:justify-center max-[600px]:overflow-hidden max-[600px]:px-0 max-[600px]:text-[0px]"
                 type="button"
                 title="New sales will be available when Sales is implemented"
                 disabled
@@ -501,7 +354,7 @@ export function AppShell({
                 New sale
               </button>
             )}
-          </div>
+          </div> */}
           {topMenu && (
             <div
               className="absolute top-[57px] left-[117px] z-40 w-[min(549px,calc(100vw-162px))] rounded-lg border border-[#d9e4ef] bg-white p-4 shadow-[0_14px_34px_#142d4d2b] max-[600px]:top-[49px] max-[600px]:left-[9px] max-[600px]:w-[min(549px,calc(100vw-18px))] max-[600px]:p-[11px]"
@@ -513,11 +366,11 @@ export function AppShell({
               {topMenuItems.length ? (
                 <div className="grid grid-cols-2 gap-1.5 max-[600px]:max-h-[60vh] max-[600px]:grid-cols-1 max-[600px]:overflow-y-auto">
                   {topMenuItems.map(
-                    (item, index) => {
+                    (item) => {
                       const Icon = TRANSACTION_ICONS[item.id] ?? BarChart3;
                       return (
                         <button
-                          className="flex min-w-0 cursor-pointer items-center gap-[11px] rounded-md p-2.5 text-left transition-colors hover:bg-[#ebeff3] focus-visible:bg-[#ebeff3] focus-visible:outline-none"
+                          className="flex min-w-0 cursor-pointer items-center gap-[11px] rounded-md p-2.5 text-left transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
                           key={item.id}
                           type="button"
                           onClick={() => go(item.id)}
@@ -525,7 +378,7 @@ export function AppShell({
                           <span
                             className={cn(
                               "grid size-9 shrink-0 place-items-center rounded-[7px]",
-                              MENU_TONES[index % 4],
+                              MENU_TONE,
                             )}
                           >
                             <Icon size={18} />

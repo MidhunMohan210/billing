@@ -35,7 +35,7 @@ export function DataTable({ columns, rows, emptyTitle, emptyDescription, paginat
           <thead className="bg-[#f5f8fb]">
             <tr>{columns.map((column) => <th className="sticky top-0 z-1 whitespace-nowrap border-b border-[#d9e4ef] bg-[#f5f8fb] px-[15px] py-[11px] text-xs font-semibold tracking-[.01em] text-[#52677f]" key={column.key} scope="col">{column.label}</th>)}</tr>
           </thead>
-          <tbody className="[&_tr:nth-child(odd):not(:only-child)]:bg-[#f4f7fa] [&_tr:last-child_td]:border-b-0">
+          <tbody className="[&_tr:nth-child(odd):not(:only-child)]:bg-[#f8fafc] [&_tr:last-child_td]:border-b-0">
             {visibleRows.length ? visibleRows.map((row, index) => (
               <tr key={row._id ?? row.id ?? row.code ?? index}>
                 {columns.map((column) => <td key={column.key} className={cn("h-[54px] border-b border-[#edf1f5] px-[15px] py-2.5 font-medium text-[#52677f]", column.emphasis && "font-bold text-[#273b54]")}>
@@ -53,14 +53,14 @@ export function DataTable({ columns, rows, emptyTitle, emptyDescription, paginat
           </tbody>
         </table>
       </div>
-      {paginated && <div className="flex min-h-[62px] shrink-0 items-center justify-between gap-[18px] border-t border-[#d9e4ef] bg-white px-[18px] py-3 text-[13px] text-[#60738d] max-[600px]:min-h-14 max-[600px]:px-[11px] max-[600px]:py-2 max-[600px]:text-xs" aria-label="Table pagination">
+      {paginated && <div className="flex min-h-[62px] shrink-0 items-center justify-between gap-[18px] border-t border-[#bfdbfe] bg-accent px-[18px] py-3 text-[13px] text-[#60738d] max-[600px]:min-h-14 max-[600px]:px-[11px] max-[600px]:py-2 max-[600px]:text-xs" aria-label="Table pagination">
         <span>Showing <strong className="font-bold text-[#334861]">{rangeStart}–{rangeEnd}</strong> of <strong className="font-bold text-[#334861]">{rows.length}</strong></span>
         <div className="flex items-center gap-2 max-[600px]:gap-1">
-          <button className="grid size-[34px] cursor-pointer place-items-center rounded-md text-[#59708c] hover:bg-[#edf2f6] hover:text-[#233b58] disabled:cursor-not-allowed disabled:text-[#bac5d1] disabled:hover:bg-transparent max-[600px]:size-[30px]" type="button" aria-label="Previous page" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={page === 1}>
+          <button className="grid size-[34px] cursor-pointer place-items-center rounded-md text-[#59708c] hover:bg-accent hover:text-[#233b58] disabled:cursor-not-allowed disabled:text-[#bac5d1] disabled:hover:bg-transparent max-[600px]:size-[30px]" type="button" aria-label="Previous page" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={page === 1}>
             <ChevronLeft className="size-[19px]" aria-hidden="true" />
           </button>
-          <span className="min-w-[52px] rounded-md border border-[#dce5ed] bg-[#f8fafc] px-2.5 py-[7px] text-center font-bold text-[#40546d]" aria-current="page">{page} / {pageCount}</span>
-          <button className="grid size-[34px] cursor-pointer place-items-center rounded-md text-[#59708c] hover:bg-[#edf2f6] hover:text-[#233b58] disabled:cursor-not-allowed disabled:text-[#bac5d1] disabled:hover:bg-transparent max-[600px]:size-[30px]" type="button" aria-label="Next page" onClick={() => setPage((current) => Math.min(pageCount, current + 1))} disabled={page === pageCount}>
+          <span className="min-w-[52px] rounded-md border border-[#bfdbfe] bg-accent px-2.5 py-[7px] text-center font-bold text-primary" aria-current="page">{page} / {pageCount}</span>
+          <button className="grid size-[34px] cursor-pointer place-items-center rounded-md text-[#59708c] hover:bg-accent hover:text-[#233b58] disabled:cursor-not-allowed disabled:text-[#bac5d1] disabled:hover:bg-transparent max-[600px]:size-[30px]" type="button" aria-label="Next page" onClick={() => setPage((current) => Math.min(pageCount, current + 1))} disabled={page === pageCount}>
             <ChevronRight className="size-[19px]" aria-hidden="true" />
           </button>
         </div>
