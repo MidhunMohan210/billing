@@ -1,8 +1,6 @@
-import { SESSION_MS, loginUser, registerUser, revokeSession } from "../services/authService.js";
+import { SESSION_COOKIE_NAME, SESSION_MS } from "../constants/auth.js";
+import { loginUser, registerUser, revokeSession } from "../services/authService.js";
 
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const mobilePattern = /^[6-9]\d{9}$/;
-const cookieName = "retail_billing_session";
 const cookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
@@ -10,16 +8,12 @@ const cookieOptions = {
   path: "/",
 };
 
-function normalizedEmail(email) {
-  return typeof email === "string" ? email.trim().toLowerCase() : "";
-}
-
 function setSessionCookie(res, token) {
-  res.cookie(cookieName, token, { ...cookieOptions, maxAge: SESSION_MS });
+  res.cookie(SESSION_COOKIE_NAME, token, { ...cookieOptions, maxAge: SESSION_MS });
 }
 
 function clearSessionCookie(res) {
-  res.clearCookie(cookieName, cookieOptions);
+  res.clearCookie(SESSION_COOKIE_NAME, cookieOptions);
 }
 
 function publicUser(user) {
@@ -35,21 +29,8 @@ function publicUser(user) {
 }
 
 export async function register(req, res, next) {
-  const { name, email, phone, password } = req.body ?? {};
-  const values = {
-    name: typeof name === "string" ? name.trim() : "",
-    email: normalizedEmail(email),
-    phone: typeof phone === "string" ? phone.trim() : "",
-    password,
-  };
-
-  if (!values.name || values.name.length > 100 || !emailPattern.test(values.email) || values.email.length > 254 ||
-      !mobilePattern.test(values.phone) || typeof password !== "string" || password.length < 8 || Buffer.byteLength(password, "utf8") > 72) {
-    return res.status(400).json({ message: "Enter a valid name, email, 10-digit Indian mobile number, and password of 8–72 bytes" });
-  }
-
   try {
-    const { user, token } = await registerUser(values);
+    const { user, token } = await registerUser(req.validatedBody);
     setSessionCookie(res, token);
     return res.status(201).json({ user: publicUser(user) });
   } catch (error) {
@@ -65,14 +46,9 @@ export async function register(req, res, next) {
 }
 
 export async function login(req, res, next) {
-  const { email, password } = req.body ?? {};
-  const cleanEmail = normalizedEmail(email);
-  if (!emailPattern.test(cleanEmail) || typeof password !== "string" || !password || Buffer.byteLength(password, "utf8") > 72) {
-    return res.status(400).json({ message: "Enter a valid email and password" });
-  }
-
   try {
-    const result = await loginUser(cleanEmail, password);
+    const { email, password } = req.validatedBody;
+    const result = await loginUser(email, password);
     if (result.reason === "invalid_credentials") {
       return res.status(401).json({ message: "Invalid email or password" });
     }

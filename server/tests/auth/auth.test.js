@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import jwt from "jsonwebtoken";
 import request from "supertest";
-import { createApp } from "../src/app.js";
-import User from "../src/models/User.js";
-import UserSession from "../src/models/UserSession.js";
+import { createApp } from "../../src/app.js";
+import User from "../../src/models/User.js";
+import UserSession from "../../src/models/UserSession.js";
 
 const origin = "http://localhost:5173";
 const password = "secure-password-123";

@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import bcrypt from "bcryptjs";
 import request from "supertest";
-import { createApp } from "../src/app.js";
-import User from "../src/models/User.js";
-import UserSession from "../src/models/UserSession.js";
+import { createApp } from "../../src/app.js";
+import User from "../../src/models/User.js";
+import UserSession from "../../src/models/UserSession.js";
 
 const registration = {
   name: "  Asha Patel  ",

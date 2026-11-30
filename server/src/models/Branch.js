@@ -1,8 +1,6 @@
 import mongoose from "mongoose";
-
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const gstinPattern = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
-const pincodePattern = /^[1-9][0-9]{5}$/;
+import { DEFAULT_COUNTRY } from "../constants/branch.js";
+import { emailPattern, gstinPattern, pincodePattern } from "../constants/validationPatterns.js";
 
 const branchSchema = new mongoose.Schema(
   {
@@ -30,7 +28,7 @@ const branchSchema = new mongoose.Schema(
     city: { type: String, required: true, trim: true, maxlength: 100 },
     state: { type: String, required: true, trim: true, maxlength: 100 },
     pincode: { type: String, required: true, trim: true, match: pincodePattern },
-    country: { type: String, required: true, trim: true, maxlength: 100, default: "India" },
+    country: { type: String, required: true, trim: true, maxlength: 100, default: DEFAULT_COUNTRY },
     is_default: { type: Boolean, required: true, default: false },
     is_active: { type: Boolean, default: true },
   },

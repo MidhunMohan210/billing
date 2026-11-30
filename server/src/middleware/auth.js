@@ -1,13 +1,12 @@
+import { SESSION_COOKIE_NAME } from "../constants/auth.js";
 import { authenticatedSession } from "../services/authService.js";
-
-const cookieName = "retail_billing_session";
 
 export function authToken(req) {
   const cookie = req.headers.cookie
     ?.split(";")
     .map((part) => part.trim())
-    .find((part) => part.startsWith(`${cookieName}=`));
-  return cookie?.slice(cookieName.length + 1);
+    .find((part) => part.startsWith(`${SESSION_COOKIE_NAME}=`));
+  return cookie?.slice(SESSION_COOKIE_NAME.length + 1);
 }
 
 export function readAuthToken(req, _res, next) {

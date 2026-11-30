@@ -75,6 +75,39 @@ Prioritize readability, debugging, maintainability, correctness, and developer c
 
 **Guiding principle: Every additional abstraction must justify the complexity it introduces.**
 
+## Backend Structure
+
+The backend is in `server/`. Keep new files in the existing JavaScript structure:
+
+```text
+server/
+  src/
+    constants/           Shared auth, branch, and validation constants
+    controllers/         Auth, Company, and Branch request/response handling
+    middleware/          Authentication, rate limits, access checks, and Zod validation
+    models/              Mongoose schemas and indexes
+    routes/              Auth, Company, and nested Branch endpoints
+    services/            Auth, Company, and Branch business logic and transactions
+    validators/          Zod request schemas for auth, Company, and Branch
+    app.js               Express configuration and API mounts
+    index.js             Environment checks, database startup, and server startup
+  tests/
+    auth/                Registration, login, and session tests
+    infrastructure/      Replica set and transaction tests
+    masters/             Company and Branch API tests
+    setup.js             Shared MongoDB replica set and database isolation setup
+  jest.config.cjs        Backend test discovery and setup
+```
+
+## Backend Development Conventions
+
+1. Keep routes limited to endpoint wiring. Controllers handle request/response behavior; services own database operations, business rules, and transactions.
+2. Put request schemas and normalization in `src/validators/` and apply them through `src/middleware/validate.js`. Keep Mongoose schema validation in the models.
+3. Keep authentication, rate limiting, Company membership and admin checks, and Branch access checks in the matching middleware. Preserve their order relative to validation and handlers.
+4. Put constants in `src/constants/` only when shared. Keep flow-specific helpers near their use; add `src/utils/` only for genuinely reusable functions.
+5. Preserve the existing `/api/auth` and `/api/companies` URLs, including nested Branch URLs, response messages, status codes, and error handling.
+6. Place backend tests under `server/tests/`. The shared setup uses a temporary MongoDB replica set and verifies the connection before clearing data; preserve these safeguards. Run `npm test` from `server/` after backend changes.
+
 ## Frontend Structure
 
 The frontend is in `client/`. Keep new files in the existing JavaScript and JSX structure:

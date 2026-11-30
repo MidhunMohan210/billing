@@ -1,10 +1,11 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
+import { SESSION_MS } from "../constants/auth.js";
 import User from "../models/User.js";
 import UserSession from "../models/UserSession.js";
 
-export const SESSION_MS = 7 * 24 * 60 * 60 * 1000;
+export { SESSION_MS } from "../constants/auth.js";
 
 function validSessionPayload(payload) {
   return mongoose.isObjectIdOrHexString(payload?.sub) && mongoose.isObjectIdOrHexString(payload?.sid);

@@ -1,8 +1,6 @@
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
-
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const mobilePattern = /^[6-9]\d{9}$/;
+import { emailPattern, mobilePattern } from "../constants/validationPatterns.js";
 
 const userSchema = new mongoose.Schema(
   {

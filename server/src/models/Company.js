@@ -1,6 +1,5 @@
 import mongoose from "mongoose";
-
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { emailPattern } from "../constants/validationPatterns.js";
 
 const companySchema = new mongoose.Schema(
   {
