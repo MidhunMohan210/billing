@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { api } from "@/lib/api";
+import { api } from "@/api/api";
 
 it("blocks unmocked fetch and Axios requests", async () => {
   await expect(fetch("/api/unmocked")).rejects.toThrow("Unmocked HTTP request blocked in frontend test");

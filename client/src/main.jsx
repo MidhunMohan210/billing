@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Provider } from "react-redux";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App.jsx";
-import { store } from "./store.js";
+import { store } from "./redux/store.js";
 import "./index.css";
 
 const queryClient = new QueryClient({

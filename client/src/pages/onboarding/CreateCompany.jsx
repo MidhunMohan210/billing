@@ -1,44 +1,29 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useDispatch } from "react-redux";
 import { Building2, LogOut, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { CompanyFields, MainBranchFields, emptyCompanyForm } from "@/components/masters/MasterForms";
-import { ConfirmationDialog } from "@/components/masters/MasterDialog";
-import { companyKeys, createCompany, setCompanyStatus } from "@/lib/companyQueries";
-import { setSelectedBranchId, setSelectedCompanyId } from "@/store";
+import { ConfirmationDialog } from "@/components/common/MasterDialog";
+import { useReactivateCompanyMutation, useSetupCompanyMutation } from "@/queries/companyQueries";
+import { setSelectedBranchId, setSelectedCompanyId } from "@/redux/slices/workspaceSlice";
 
 export default function CreateCompany({ user, onLogout, loggingOut = false, logoutError = "", companies = [] }) {
   const dispatch = useDispatch();
-  const queryClient = useQueryClient();
   const [form, setForm] = useState(emptyCompanyForm);
   const [reactivating, setReactivating] = useState(null);
   const inactiveCompanies = companies.filter((company) => company.is_active === false);
-  const mutation = useMutation({
-    mutationFn: createCompany,
-    onSuccess: ({ company, main_branch: mainBranch }) => {
-      const companyId = String(company._id);
-      const branchId = String(mainBranch._id);
-      queryClient.setQueryData(companyKeys.all, (companies = []) => [...companies, company]);
-      queryClient.setQueryData(companyKeys.branches(companyId), [mainBranch]);
-      dispatch(setSelectedCompanyId(companyId));
-      dispatch(setSelectedBranchId(branchId));
-      queryClient.invalidateQueries({ queryKey: companyKeys.all });
-      queryClient.invalidateQueries({ queryKey: companyKeys.branches(companyId) });
-    },
+  const mutation = useSetupCompanyMutation(({ company, main_branch: mainBranch }) => {
+    const companyId = String(company._id);
+    const branchId = String(mainBranch._id);
+    dispatch(setSelectedCompanyId(companyId));
+    dispatch(setSelectedBranchId(branchId));
   });
-  const statusMutation = useMutation({
-    mutationFn: setCompanyStatus,
-    onSuccess: ({ company }) => {
-      const companyId = String(company._id);
-      queryClient.setQueryData(companyKeys.all, (current = []) => current.map((item) => item._id === company._id ? { ...item, ...company } : item));
-      dispatch(setSelectedCompanyId(companyId));
-      dispatch(setSelectedBranchId(null));
-      queryClient.invalidateQueries({ queryKey: companyKeys.all });
-      queryClient.invalidateQueries({ queryKey: companyKeys.branches(companyId) });
-      setReactivating(null);
-    },
+  const statusMutation = useReactivateCompanyMutation(({ company }) => {
+    const companyId = String(company._id);
+    dispatch(setSelectedCompanyId(companyId));
+    dispatch(setSelectedBranchId(null));
+    setReactivating(null);
   });
 
   function updateField(event) {

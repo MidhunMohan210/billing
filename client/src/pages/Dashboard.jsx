@@ -1,27 +1,22 @@
 import { useEffect, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useDispatch, useSelector } from "react-redux";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Outlet, useMatch, useNavigate } from "react-router-dom";
 import {
   Building2,
   LayoutDashboard,
   LoaderCircle,
   RefreshCw,
 } from "lucide-react";
-import { api } from "@/lib/api";
-import {
-  companyKeys,
-  fetchBranches,
-  fetchCompanies,
-} from "@/lib/companyQueries";
+import { useLogoutMutation } from "@/queries/authQueries";
+import { useBranchesQuery, useWorkspaceBranchCache } from "@/queries/branchQueries";
+import { useCompaniesQuery } from "@/queries/companyQueries";
 import { Button } from "@/components/ui/button";
 import { AppShell } from "@/components/layout/AppShell";
 import { DataTable } from "@/components/common/DataTable";
-import CompanyMaster from "@/components/masters/CompanyMaster";
-import BranchMaster from "@/components/masters/BranchMaster";
-import { MASTER_ITEMS, MODULES, UNITS } from "@/lib/navigation";
-import { setSelectedBranchId, setSelectedCompanyId } from "@/store";
-import CreateCompany from "@/pages/CreateCompany";
+import { MASTER_ITEMS, MODULES } from "@/constants/navigation";
+import { UNITS } from "@/constants/units";
+import { setSelectedBranchId, setSelectedCompanyId } from "@/redux/slices/workspaceSlice";
+import CreateCompany from "@/pages/onboarding/CreateCompany";
 
 const masterColumns = {
   users: [
@@ -134,7 +129,7 @@ function QueryState({
   );
 }
 
-function PlaceholderScreen({ section, master, onNavigate }) {
+export function PlaceholderScreen({ section, master, onNavigate }) {
   if (section === "masters") {
     const masterItem = MASTER_ITEMS.find((item) => item.id === master);
     const rows = master === "units" ? UNITS : [];
@@ -202,20 +197,19 @@ function PlaceholderScreen({ section, master, onNavigate }) {
 }
 
 export default function Dashboard({ user, onLogout }) {
-  const location = useLocation();
+  const sectionMatch = useMatch("/dashboard/:section/*");
+  const masterMatch = useMatch("/dashboard/masters/:master/*");
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const queryClient = useQueryClient();
+  const { getBranches, clearWorkspaceData } = useWorkspaceBranchCache();
+  const logoutMutation = useLogoutMutation();
   const { selectedCompanyId, selectedBranchId } = useSelector(
     (state) => state.workspace,
   );
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
 
-  const companiesQuery = useQuery({
-    queryKey: companyKeys.all,
-    queryFn: fetchCompanies,
-  });
+  const companiesQuery = useCompaniesQuery();
   const companies = companiesQuery.data ?? [];
   const activeCompanies = companies.filter(
     (company) => company.is_active !== false,
@@ -228,11 +222,7 @@ export default function Dashboard({ user, onLogout }) {
     ? String(activeCompanies[0]._id)
     : null;
 
-  const branchesQuery = useQuery({
-    queryKey: companyKeys.branches(selectedCompanyId),
-    queryFn: () => fetchBranches(selectedCompanyId),
-    enabled: Boolean(selectedCompany),
-  });
+  const branchesQuery = useBranchesQuery(selectedCompanyId, Boolean(selectedCompany));
   const branches = selectedCompany ? (branchesQuery.data ?? []) : [];
   const activeBranches = branches.filter(
     (branch) => branch.is_active !== false,
@@ -279,25 +269,21 @@ export default function Dashboard({ user, onLogout }) {
     selectedCompany,
   ]);
 
-  const parts = location.pathname
-    .replace(/^\/dashboard\/?/, "")
-    .split("/")
-    .filter(Boolean);
-  const section = MODULES.some((module) => module.id === parts[0])
-    ? parts[0]
+  const section = MODULES.some((module) => module.id === sectionMatch?.params.section)
+    ? sectionMatch.params.section
     : "masters";
-  const master = MASTER_ITEMS.some((item) => item.id === parts[1])
-    ? parts[1]
+  const master = MASTER_ITEMS.some((item) => item.id === masterMatch?.params.master)
+    ? masterMatch.params.master
     : "company";
 
   function switchWorkspace(companyId, branchId) {
     if (!activeCompanies.some((company) => String(company._id) === companyId)) return false;
-    const availableBranches = queryClient.getQueryData(companyKeys.branches(companyId)) ?? [];
+    const availableBranches = getBranches(companyId);
     if (!availableBranches.some((branch) => branch.is_active !== false && String(branch._id) === branchId)) return false;
     if (companyId === selectedCompanyId && branchId === selectedBranchId) return true;
     dispatch(setSelectedCompanyId(companyId));
     dispatch(setSelectedBranchId(branchId));
-    queryClient.removeQueries({ queryKey: companyKeys.workspaceData });
+    clearWorkspaceData();
     return true;
   }
 
@@ -306,8 +292,7 @@ export default function Dashboard({ user, onLogout }) {
     setLoggingOut(true);
     setLogoutError("");
     try {
-      await api.post("/api/auth/logout");
-      queryClient.clear();
+      await logoutMutation.mutateAsync();
       onLogout();
     } catch {
       setLogoutError("Could not log out. Please try again.");
@@ -398,24 +383,8 @@ export default function Dashboard({ user, onLogout }) {
         </p>
       </div>
     );
-  } else if (section === "masters" && master === "company") {
-    content = <CompanyMaster companies={companies} />;
-  } else if (section === "masters" && master === "branch") {
-    content = (
-      <BranchMaster
-        selectedCompany={selectedCompany}
-        branches={branches}
-        selectedBranchId={selectedBranchId}
-      />
-    );
   } else {
-    content = (
-      <PlaceholderScreen
-        section={section}
-        master={master}
-        onNavigate={navigate}
-      />
-    );
+    content = <Outlet context={{ companies, selectedCompany, branches, selectedBranchId }} />;
   }
 
   return (

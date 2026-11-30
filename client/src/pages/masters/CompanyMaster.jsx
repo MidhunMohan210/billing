@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useDispatch } from "react-redux";
 import { Building2, CheckCircle2, Edit3, Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,15 +12,10 @@ import {
 import {
   ConfirmationDialog,
   MasterDialog,
-} from "@/components/masters/MasterDialog";
+} from "@/components/common/MasterDialog";
 import { StatusActionMenu } from "@/components/masters/StatusActionMenu";
-import {
-  companyKeys,
-  createCompany,
-  setCompanyStatus,
-  updateCompany,
-} from "@/lib/companyQueries";
-import { setSelectedBranchId, setSelectedCompanyId } from "@/store";
+import { useCompanyStatusMutation, useSaveCompanyMutation } from "@/queries/companyQueries";
+import { setSelectedBranchId, setSelectedCompanyId } from "@/redux/slices/workspaceSlice";
 
 const companyEditFields = ["company_name", "business_type", "phone", "email"];
 
@@ -34,60 +28,28 @@ function errorMessage(error) {
 
 export default function CompanyMaster({ companies }) {
   const dispatch = useDispatch();
-  const queryClient = useQueryClient();
   const [editor, setEditor] = useState(null);
   const [statusConfirmation, setStatusConfirmation] = useState(null);
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const canManage = companies.some((company) => company.role === "admin");
 
-  const saveMutation = useMutation({
-    mutationFn: async ({ mode, recordId, values }) =>
-      mode === "create"
-        ? { mode, data: await createCompany(values) }
-        : {
-            mode,
-            data: await updateCompany({ companyId: recordId, payload: values }),
-          },
-    onSuccess: ({ mode, data }) => {
-      if (mode === "create") {
-        const companyId = String(data.company._id);
-        const branchId = String(data.main_branch._id);
-        queryClient.setQueryData(companyKeys.all, (current = []) => [
-          ...current,
-          { ...data.company, role: "admin" },
-        ]);
-        dispatch(setSelectedCompanyId(companyId));
-        dispatch(setSelectedBranchId(branchId));
-        queryClient.setQueryData(companyKeys.branches(companyId), [
-          data.main_branch,
-        ]);
-      }
-      queryClient.invalidateQueries({ queryKey: companyKeys.all });
-      setNotice(
-        `Company ${mode === "create" ? "created" : "updated"} successfully.`,
-      );
-      setEditor(null);
-    },
+  const saveMutation = useSaveCompanyMutation(({ mode, data }) => {
+    if (mode === "create") {
+      const companyId = String(data.company._id);
+      const branchId = String(data.main_branch._id);
+      dispatch(setSelectedCompanyId(companyId));
+      dispatch(setSelectedBranchId(branchId));
+    }
+    setNotice(
+      `Company ${mode === "create" ? "created" : "updated"} successfully.`,
+    );
+    setEditor(null);
   });
 
-  const statusMutation = useMutation({
-    mutationFn: async ({ companyId, isActive }) => ({
-      isActive,
-      data: await setCompanyStatus({ companyId, is_active: isActive }),
-    }),
-    onSuccess: ({ isActive, data }) => {
-      queryClient.setQueryData(companyKeys.all, (current = []) =>
-        current.map((company) =>
-          company._id === data.company._id
-            ? { ...company, ...data.company }
-            : company,
-        ),
-      );
-      queryClient.invalidateQueries({ queryKey: companyKeys.all });
-      setNotice(`Company ${isActive ? "reactivated" : "deactivated"}.`);
-      setStatusConfirmation(null);
-    },
+  const statusMutation = useCompanyStatusMutation(({ isActive }) => {
+    setNotice(`Company ${isActive ? "reactivated" : "deactivated"}.`);
+    setStatusConfirmation(null);
   });
 
   function openCompany(mode, company = null) {

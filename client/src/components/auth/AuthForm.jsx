@@ -2,28 +2,12 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Eye, EyeOff, ReceiptText } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { api } from "@/lib/api";
+import { useAuthFormMutation } from "@/queries/authQueries";
+import { loginSchema, registerSchema } from "@/schemas/authSchema";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-
-const email = z.string().trim().toLowerCase().max(254, "Enter a valid email.")
-  .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, "Enter a valid email.");
-const registerSchema = z.object({
-  name: z.string().trim().min(1, "Name is required.").max(100, "Name must be at most 100 characters."),
-  phone: z.string().trim().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number."),
-  email,
-  password: z.string().min(8, "Password must be at least 8 characters.")
-    .refine((value) => new TextEncoder().encode(value).length <= 72, "Password must be at most 72 bytes."),
-});
-const loginSchema = z.object({
-  email,
-  password: z.string().min(1, "Password is required.")
-    .refine((value) => new TextEncoder().encode(value).length <= 72, "Password must be at most 72 bytes."),
-});
 
 export default function AuthForm({ mode, onAuth }) {
   const registering = mode === "register";
@@ -35,24 +19,17 @@ export default function AuthForm({ mode, onAuth }) {
     reValidateMode: "onChange",
     defaultValues: { name: "", email: "", phone: "", password: "" },
   });
-  const mutation = useMutation({
-    mutationFn: async (values) => {
-      const { data } = await api.post(`/api/auth/${mode}`, values);
-      return data.user;
-    },
-    onSuccess: (user) => onAuth(user),
-    onError: (requestError) => {
-      if (registering && requestError.response?.status === 409) {
-        const field = requestError.response.data?.field === "phone" ? "phone" : "email";
-        setError(field, { type: "server", message: requestError.response.data?.message || `${field === "phone" ? "Phone number" : "Email"} is already registered` });
-        return;
-      }
-      setApiError(
-        [502, 503].includes(requestError.response?.status)
-          ? "The API is unavailable. Check that the backend is running."
-          : requestError.response?.data?.message || "Unable to connect. Please try again.",
-      );
-    },
+  const mutation = useAuthFormMutation(registering, onAuth, (requestError) => {
+    if (registering && requestError.response?.status === 409) {
+      const field = requestError.response.data?.field === "phone" ? "phone" : "email";
+      setError(field, { type: "server", message: requestError.response.data?.message || `${field === "phone" ? "Phone number" : "Email"} is already registered` });
+      return;
+    }
+    setApiError(
+      [502, 503].includes(requestError.response?.status)
+        ? "The API is unavailable. Check that the backend is running."
+        : requestError.response?.data?.message || "Unable to connect. Please try again.",
+    );
   });
 
   function changeField() {

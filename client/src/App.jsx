@@ -1,17 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { useDispatch, useSelector } from "react-redux";
-import { Navigate, Route, Routes } from "react-router-dom";
-import { api } from "@/lib/api";
+import { installAuthInterceptors } from "@/api/api";
+import { fetchCurrentUser } from "@/api/authApi";
+import { useClearSessionQueries } from "@/queries/authQueries";
 import { Button } from "@/components/ui/button";
-import { clearUser, clearWorkspace, setUser } from "@/store";
-import Login from "@/pages/Login";
-import Register from "@/pages/Register";
-import Dashboard from "@/pages/Dashboard";
+import { clearUser, setUser } from "@/redux/slices/authSlice";
+import { clearWorkspace } from "@/redux/slices/workspaceSlice";
+import AppRoutes from "@/routes/AppRoutes";
 
 export default function App() {
   const dispatch = useDispatch();
-  const queryClient = useQueryClient();
+  const clearSessionQueries = useClearSessionQueries();
   const { user, isAuthenticated } = useSelector((state) => state.auth);
   const [checkingSession, setCheckingSession] = useState(true);
   const [sessionError, setSessionError] = useState(false);
@@ -20,46 +19,25 @@ export default function App() {
 
   const invalidateSession = useCallback(() => {
     authGeneration.current += 1;
-    void queryClient.cancelQueries();
-    queryClient.clear();
+    clearSessionQueries();
     dispatch(clearUser());
     dispatch(clearWorkspace());
-  }, [dispatch, queryClient]);
+  }, [clearSessionQueries, dispatch]);
 
   useEffect(() => {
-    const requestId = api.interceptors.request.use((config) => {
-      config.authGeneration = authGeneration.current;
-      return config;
-    }, undefined, { synchronous: true });
-    const responseId = api.interceptors.response.use(
-      (response) => {
-        if (response.config.authGeneration !== authGeneration.current) {
-          return Promise.reject(Object.assign(new Error("Session changed"), { code: "ERR_AUTH_CHANGED" }));
-        }
-        return response;
-      },
-      (error) => {
-        const isAuthFormRequest = ["/api/auth/login", "/api/auth/register"].includes(error.config?.url);
-        if (error.config?.authGeneration === authGeneration.current &&
-            error.response?.status === 401 && !isAuthFormRequest) {
-          invalidateSession();
-        }
-        return Promise.reject(error);
-      },
-    );
+    const removeInterceptors = installAuthInterceptors(() => authGeneration.current, invalidateSession);
     return () => {
       authGeneration.current += 1;
-      api.interceptors.request.eject(requestId);
-      api.interceptors.response.eject(responseId);
+      removeInterceptors();
     };
   }, [invalidateSession]);
 
   useEffect(() => {
     let active = true;
     const generation = authGeneration.current;
-    api.get("/api/auth/me")
-      .then(({ data }) => {
-        if (active && generation === authGeneration.current) dispatch(setUser(data.user));
+    fetchCurrentUser()
+      .then((user) => {
+        if (active && generation === authGeneration.current) dispatch(setUser(user));
       })
       .catch((error) => {
         if (active && generation === authGeneration.current &&
@@ -73,8 +51,7 @@ export default function App() {
 
   function authenticate(authenticatedUser) {
     authGeneration.current += 1;
-    void queryClient.cancelQueries();
-    queryClient.clear();
+    clearSessionQueries();
     dispatch(clearWorkspace());
     dispatch(setUser(authenticatedUser));
   }
@@ -99,12 +76,5 @@ export default function App() {
     );
   }
 
-  return (
-    <Routes>
-      <Route path="/login" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <Login onAuth={authenticate} />} />
-      <Route path="/register" element={isAuthenticated ? <Navigate to="/dashboard" replace /> : <Register onAuth={authenticate} />} />
-      <Route path="/dashboard/*" element={isAuthenticated ? <Dashboard user={user} onLogout={logout} /> : <Navigate to="/login" replace />} />
-      <Route path="*" element={<Navigate to={isAuthenticated ? "/dashboard" : "/login"} replace />} />
-    </Routes>
-  );
+  return <AppRoutes isAuthenticated={isAuthenticated} user={user} onAuth={authenticate} onLogout={logout} />;
 }

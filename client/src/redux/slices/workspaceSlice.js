@@ -1,6 +1,6 @@
-import { configureStore, createSlice } from "@reduxjs/toolkit";
+import { createSlice } from "@reduxjs/toolkit";
 
-const WORKSPACE_STORAGE_KEY = "retail-billing-workspace";
+export const WORKSPACE_STORAGE_KEY = "retail-billing-workspace";
 
 function loadWorkspace() {
   try {
@@ -13,21 +13,6 @@ function loadWorkspace() {
     return { selectedCompanyId: null, selectedBranchId: null };
   }
 }
-
-const authSlice = createSlice({
-  name: "auth",
-  initialState: { user: null, isAuthenticated: false },
-  reducers: {
-    setUser(state, action) {
-      state.user = action.payload;
-      state.isAuthenticated = Boolean(action.payload);
-    },
-    clearUser(state) {
-      state.user = null;
-      state.isAuthenticated = false;
-    },
-  },
-});
 
 const workspaceSlice = createSlice({
   name: "workspace",
@@ -46,20 +31,5 @@ const workspaceSlice = createSlice({
   },
 });
 
-export const { setUser, clearUser } = authSlice.actions;
 export const { setSelectedCompanyId, setSelectedBranchId, clearWorkspace } = workspaceSlice.actions;
-
-export const store = configureStore({
-  reducer: {
-    auth: authSlice.reducer,
-    workspace: workspaceSlice.reducer,
-  },
-});
-
-store.subscribe(() => {
-  try {
-    localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(store.getState().workspace));
-  } catch {
-    // Storage can be unavailable in private or restricted browser contexts.
-  }
-});
+export default workspaceSlice.reducer;

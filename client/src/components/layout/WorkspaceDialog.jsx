@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Building2, Check, Store, X } from "lucide-react";
-import { companyKeys, fetchBranches } from "@/lib/companyQueries";
+import { useBranchesQuery } from "@/queries/branchQueries";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -15,11 +14,7 @@ export function WorkspaceDialog({ companies, companyId, branchId, onSwitch, onCl
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const selectedCompany = companies.find((company) => String(company._id ?? company.id) === draftCompanyId);
-  const branchesQuery = useQuery({
-    queryKey: companyKeys.branches(draftCompanyId),
-    queryFn: () => fetchBranches(draftCompanyId),
-    enabled: step === "branch" && Boolean(selectedCompany),
-  });
+  const branchesQuery = useBranchesQuery(draftCompanyId, step === "branch" && Boolean(selectedCompany));
   const branches = (branchesQuery.data ?? []).filter((branch) => branch.is_active !== false);
   const validBranch = branches.some((branch) => String(branch._id ?? branch.id) === draftBranchId);
   const currentWorkspace = draftCompanyId === companyId && draftBranchId === branchId;

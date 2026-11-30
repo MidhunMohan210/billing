@@ -24,7 +24,7 @@ import {
   MASTER_ITEMS,
   REPORT_ITEMS,
   TRANSACTION_ITEMS,
-} from "@/lib/navigation";
+} from "@/constants/navigation";
 import { cn } from "@/lib/utils";
 
 const MASTER_ICONS = {

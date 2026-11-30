@@ -4,9 +4,11 @@ import userEvent from "@testing-library/user-event";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { api } from "@/lib/api";
-import { clearUser, clearWorkspace, setSelectedCompanyId, store } from "@/store";
-import App from "./App.jsx";
+import { api } from "@/api/api";
+import { clearUser } from "@/redux/slices/authSlice";
+import { clearWorkspace, setSelectedCompanyId } from "@/redux/slices/workspaceSlice";
+import { store } from "@/redux/store";
+import App from "@/App.jsx";
 
 const savedAdapter = api.defaults.adapter;
 let queryClient;

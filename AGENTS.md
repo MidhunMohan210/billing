@@ -74,3 +74,49 @@ Prioritize readability, debugging, maintainability, correctness, and developer c
     highly configurable generic components.
 
 **Guiding principle: Every additional abstraction must justify the complexity it introduces.**
+
+## Frontend Structure
+
+The frontend is in `client/`. Keep new files in the existing JavaScript and JSX structure:
+
+```text
+client/
+  src/
+    api/                 Axios instance, interceptors, and auth/company/branch requests
+    components/
+      auth/              Shared authentication form
+      common/            Components shared across flows
+      layout/            AppShell, header, and workspace dialog
+      masters/           Reusable master forms and master-specific controls
+      ui/                shadcn UI primitives
+    constants/           Navigation definitions and read-only units
+    lib/utils.js         shadcn class-name utility; retain this path
+    pages/
+      auth/              Login and Register pages
+      masters/           Company and Branch master pages
+      onboarding/        Company onboarding page
+      Dashboard.jsx      Authenticated workspace layout and data loading
+    queries/             TanStack Query keys, hooks, mutations, and cache updates
+    redux/
+      slices/            Auth and workspace state
+      store.js           Store setup and workspace persistence
+    routes/              Nested routes and protected-route guard
+    schemas/             One Zod schema file per business module
+    App.jsx              Session bootstrap and authentication lifecycle
+    main.jsx             Frontend providers and entry point
+  tests/
+    auth/                Registration, login, and session tests
+    infrastructure/      Network, query-cache, and persistence tests
+    routing/             Route and workspace navigation tests
+    setup.js             Vitest setup
+```
+
+## Frontend Development Conventions
+
+1. Put HTTP requests in the matching `src/api/` module. Keep the Axios instance and session interceptors in `src/api/api.js`; pages and components should call API or query functions.
+2. Keep TanStack Query keys, query and mutation hooks, and cache writes or invalidation in `src/queries/`. Scope branch cache keys by company ID. Keep UI messages, navigation, and form callbacks in components.
+3. Keep Redux actions and reducers in their respective slices. Configure the store and persist workspace selection in `src/redux/store.js`. Clear auth state, workspace state, and query data together when a session ends or changes.
+4. Define routes in `src/routes/AppRoutes.jsx`, guard authenticated routes with `ProtectedRoute`, and render nested workspace screens through `Outlet` inside the shared `AppShell` layout. Preserve existing URLs.
+5. Keep validation rules in the relevant `src/schemas/` file. Put approved shared lists in `src/constants/`. Business type is currently free text; do not add options without an approved specification.
+6. Keep `src/lib/utils.js` at its current path for shadcn imports. Add a `src/utils/` file only when a genuinely reusable helper warrants it.
+7. Place frontend tests under `client/tests/` and update imports when files move. Run `npm test` and `npm run build` from `client/` after frontend changes.

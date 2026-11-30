@@ -35,9 +35,3 @@ export const TRANSACTION_ITEMS = [
 
 // No individual report routes exist in V1 yet.
 export const REPORT_ITEMS = [];
-
-export const UNITS = [
-  ["Pieces", "PCS"], ["Kilogram", "KG"], ["Gram", "GM"], ["Litre", "LTR"],
-  ["Millilitre", "ML"], ["Meter", "MTR"], ["Centimeter", "CM"], ["Box", "BOX"],
-  ["Packet", "PKT"], ["Dozen", "DOZ"], ["Pair", "PAIR"], ["Set", "SET"], ["Bag", "BAG"],
-].map(([name, code]) => ({ name, code }));

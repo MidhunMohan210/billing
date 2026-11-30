@@ -1,14 +1,13 @@
 import { useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useDispatch } from "react-redux";
 import { CheckCircle2, Edit3, Plus, Search, Star, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/common/DataTable";
 import { BranchFields, MasterFormActions, emptyBranchForm } from "@/components/masters/MasterForms";
-import { ConfirmationDialog, MasterDialog } from "@/components/masters/MasterDialog";
+import { ConfirmationDialog, MasterDialog } from "@/components/common/MasterDialog";
 import { StatusActionMenu } from "@/components/masters/StatusActionMenu";
-import { companyKeys, createBranch, setBranchStatus, setDefaultBranch, updateBranch } from "@/lib/companyQueries";
-import { setSelectedBranchId } from "@/store";
+import { useBranchStatusMutation, useDefaultBranchMutation, useSaveBranchMutation } from "@/queries/branchQueries";
+import { setSelectedBranchId } from "@/redux/slices/workspaceSlice";
 
 const branchEditFields = ["branch_name", "branch_code", "phone", "email", "gstin", "address_line1", "address_line2", "city", "state", "pincode", "country"];
 
@@ -18,7 +17,6 @@ function errorMessage(error) {
 
 export default function BranchMaster({ selectedCompany, branches, selectedBranchId }) {
   const dispatch = useDispatch();
-  const queryClient = useQueryClient();
   const [editor, setEditor] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
   const [notice, setNotice] = useState("");
@@ -26,40 +24,21 @@ export default function BranchMaster({ selectedCompany, branches, selectedBranch
   const isAdmin = selectedCompany?.role === "admin";
   const companyId = selectedCompany._id;
 
-  const saveMutation = useMutation({
-    mutationFn: async ({ mode, recordId, values }) => mode === "create"
-      ? { mode, data: await createBranch({ companyId, payload: values }) }
-      : { mode, data: await updateBranch({ companyId, branchId: recordId, payload: values }) },
-    onSuccess: ({ mode }) => {
-      queryClient.invalidateQueries({ queryKey: companyKeys.all });
-      queryClient.invalidateQueries({ queryKey: companyKeys.branches(companyId) });
-      setNotice(`Branch ${mode === "create" ? "created" : "updated"} successfully.`);
-      setEditor(null);
-    },
+  const saveMutation = useSaveBranchMutation(companyId, ({ mode }) => {
+    setNotice(`Branch ${mode === "create" ? "created" : "updated"} successfully.`);
+    setEditor(null);
   });
 
-  const statusMutation = useMutation({
-    mutationFn: async ({ branchId, isActive }) => ({
-      isActive,
-      data: await setBranchStatus({ companyId, branchId, is_active: isActive }),
-    }),
-    onSuccess: ({ isActive, data }) => {
-      queryClient.setQueryData(companyKeys.branches(companyId), (current = []) => current.map((branch) => branch._id === data.branch._id ? data.branch : branch));
-      queryClient.invalidateQueries({ queryKey: companyKeys.branches(companyId) });
-      if (!isActive && String(data.branch._id) === selectedBranchId) dispatch(setSelectedBranchId(null));
-      setNotice(`Branch ${isActive ? "reactivated" : "deactivated"}.`);
-      setConfirmation(null);
-    },
+  const statusMutation = useBranchStatusMutation(companyId, ({ isActive, data }) => {
+    if (!isActive && String(data.branch._id) === selectedBranchId) dispatch(setSelectedBranchId(null));
+    setNotice(`Branch ${isActive ? "reactivated" : "deactivated"}.`);
+    setConfirmation(null);
   });
 
-  const defaultMutation = useMutation({
-    mutationFn: (branchId) => setDefaultBranch({ companyId, branchId }),
-    onSuccess: ({ branch }) => {
-      dispatch(setSelectedBranchId(String(branch._id)));
-      queryClient.invalidateQueries({ queryKey: companyKeys.branches(companyId) });
-      setNotice(`${branch.branch_name} is now the default branch.`);
-      setConfirmation(null);
-    },
+  const defaultMutation = useDefaultBranchMutation(companyId, ({ branch }) => {
+    dispatch(setSelectedBranchId(String(branch._id)));
+    setNotice(`${branch.branch_name} is now the default branch.`);
+    setConfirmation(null);
   });
 
   function openBranch(mode, branch = null) {
