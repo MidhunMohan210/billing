@@ -409,7 +409,7 @@ export function AppShell({
           className={cn(
             "min-h-[calc(100dvh-122px)] px-[34px] pt-[35px] pb-[45px] max-[800px]:min-h-[calc(100dvh-114px)] max-[800px]:px-[23px] max-[800px]:py-[27px] max-[600px]:px-3.5 max-[600px]:pt-[23px] max-[600px]:pb-8",
             isMasterList &&
-              "h-full min-h-0 overflow-hidden pt-0 max-[800px]:pt-0 max-[600px]:pt-0",
+              "h-full min-h-0 overflow-hidden pt-0 pb-[16px] max-[800px]:pt-0 max-[800px]:pb-[16px] max-[600px]:pt-0 max-[600px]:pb-[12px]",
           )}
         >
           {children}
