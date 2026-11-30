@@ -189,6 +189,7 @@ export default function CompanyMaster({ companies }) {
           paginated
           pageSize={10}
           fillHeight
+          gridLines
           resetKey={`company:${normalizedSearch}`}
         />
       </div>

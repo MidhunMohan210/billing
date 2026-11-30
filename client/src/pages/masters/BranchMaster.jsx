@@ -101,7 +101,7 @@ export default function BranchMaster({ selectedCompany, branches, selectedBranch
         </div>
       </section>
       {notice && <div className="flex items-center gap-2 rounded-[7px] border border-[#b9ddd7] bg-[#edf9f6] px-[13px] py-[11px] text-xs font-bold text-[#087e75] [&_svg]:size-[17px]" role="status"><CheckCircle2 aria-hidden="true" /> {notice}</div>}
-      <DataTable columns={columns} rows={filteredRows} emptyTitle={normalizedSearch ? "No matching results" : "No branches to show"} emptyDescription={normalizedSearch ? "Try a different branch search." : "Accessible branches will appear here."} paginated pageSize={10} fillHeight resetKey={`branch:${normalizedSearch}`} />
+      <DataTable columns={columns} rows={filteredRows} emptyTitle={normalizedSearch ? "No matching results" : "No branches to show"} emptyDescription={normalizedSearch ? "Try a different branch search." : "Accessible branches will appear here."} paginated pageSize={10} fillHeight gridLines resetKey={`branch:${normalizedSearch}`} />
     </div>
 
     {editor && <MasterDialog title={`${editor.mode === "create" ? "Create" : "Edit"} branch`} description="Update the branch information below." onClose={() => setEditor(null)}>
