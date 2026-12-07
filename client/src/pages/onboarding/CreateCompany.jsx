@@ -7,6 +7,7 @@ import { CompanyForm } from "@/components/masters/MasterForms";
 import { ConfirmationDialog } from "@/components/common/MasterDialog";
 import { useCreateCompanyMutation, useReactivateCompanyMutation } from "@/queries/companyQueries";
 import { setSelectedBranchId, setSelectedCompanyId } from "@/redux/slices/workspaceSlice";
+import { notifySuccess } from "@/lib/notifications";
 
 export default function CreateCompany({ user, onLogout, loggingOut = false, logoutError = "", companies = [], canCreateCompany = false }) {
   const dispatch = useDispatch();
@@ -17,12 +18,14 @@ export default function CreateCompany({ user, onLogout, loggingOut = false, logo
     const branchId = String(mainBranch._id);
     dispatch(setSelectedCompanyId(companyId));
     dispatch(setSelectedBranchId(branchId));
+    notifySuccess("Company created successfully.");
   });
   const statusMutation = useReactivateCompanyMutation(({ company }) => {
     const companyId = String(company._id);
     dispatch(setSelectedCompanyId(companyId));
     dispatch(setSelectedBranchId(null));
     setReactivating(null);
+    notifySuccess("Company reactivated.");
   });
 
   const errorMessage = mutation.error?.response?.data?.message ||

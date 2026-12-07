@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { notifySuccess } from "@/lib/notifications";
 import { useDispatch, useSelector } from "react-redux";
-import { CheckCircle2, Edit3, Plus, Search, Star, Store } from "lucide-react";
+import { Edit3, Plus, Search, Star, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/common/DataTable";
 import { BranchForm } from "@/components/masters/MasterForms";
@@ -20,31 +21,30 @@ export default function BranchMaster({ selectedCompany, branches }) {
   const selectedBranchId = useSelector((state) => state.workspace.selectedBranchId);
   const [editor, setEditor] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
-  const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const isAdmin = selectedCompany?.role === "admin";
   const companyId = selectedCompany._id;
 
   const saveMutation = useSaveBranchMutation(companyId, ({ mode }) => {
-    setNotice(`Branch ${mode === "create" ? "created" : "updated"} successfully.`);
+    notifySuccess(`Branch ${mode === "create" ? "created" : "updated"} successfully.`);
     setEditor(null);
   });
 
   const statusMutation = useBranchStatusMutation(companyId, ({ isActive, data }) => {
     if (!isActive && String(data.branch._id) === selectedBranchId) dispatch(setSelectedBranchId(null));
-    setNotice(`Branch ${isActive ? "reactivated" : "deactivated"}.`);
+    notifySuccess(`Branch ${isActive ? "reactivated" : "deactivated"}.`);
     setConfirmation(null);
   });
 
   const defaultMutation = useDefaultBranchMutation(companyId, ({ branch }) => {
     dispatch(setSelectedBranchId(String(branch._id)));
-    setNotice(`${branch.branch_name} is now the default branch.`);
+    notifySuccess(`${branch.branch_name} is now the default branch.`);
     setConfirmation(null);
   });
 
   function openBranch(mode, branch = null) {
+    if (mode === "edit" && String(branch?._id) === selectedBranchId) return;
     saveMutation.reset();
-    setNotice("");
     const values = mode === "create"
       ? { ...emptyBranchForm }
       : branchFormValues(branch);
@@ -76,12 +76,11 @@ export default function BranchMaster({ selectedCompany, branches }) {
     { key: "branch_name", label: "Branch", emphasis: true },
     { key: "branch_code", label: "Code" },
     { key: "phone", label: "Phone" },
-    { key: "default", label: "Default", render: (branch) => branch.is_default ? <span className="inline-flex items-center gap-1 rounded-full border border-[#bfdbfe] bg-accent px-2 py-1 text-[10px] font-extrabold tracking-[.04em] text-primary uppercase [&_svg]:size-3.5"><Star aria-hidden="true" /> Default</span> : "—" },
+    { key: "default", label: "Default", render: (branch) => branch.is_default ? <span className="inline-flex items-center gap-1 rounded-full bg-[#dbeafe] px-2.5 py-1 text-xs font-medium text-[#1d4ed8] [&_svg]:size-3.5"><Star className="fill-current" aria-hidden="true" /> Default</span> : "—" },
     { key: "status", label: "Status", badge: true },
-    { key: "actions", label: "Actions", render: (branch) => isAdmin ? <div className="flex items-center gap-[3px] whitespace-nowrap max-[600px]:items-stretch max-[600px]:flex-col [&_button]:text-[#315578] [&_button]:hover:bg-accent [&_button]:hover:text-[#173454] [&_button:disabled]:opacity-40">
-      <Button variant="ghost" size="sm" onClick={() => openBranch("edit", branch)}><Edit3 aria-hidden="true" /> Edit</Button>
-      {!branch.is_default && <Button variant="ghost" size="sm" onClick={() => confirmDefault(branch)} disabled={branch.is_active === false} title={branch.is_active === false ? "Reactivate the branch before making it default" : undefined}><Star aria-hidden="true" /> Make default</Button>}
-      <StatusActionMenu record={branch} disabled={Boolean(deactivationRestriction(branch))} disabledReason={deactivationRestriction(branch)} onSelect={confirmStatus} />
+    { key: "actions", label: "Actions", render: (branch) => isAdmin ? <div className="flex items-center justify-end gap-2 whitespace-nowrap [&_button]:text-[#1e293b] [&_button]:hover:bg-accent [&_button]:hover:text-[#173454] [&_button:disabled]:opacity-40">
+      <Button variant="ghost" size="sm" disabled={String(branch._id) === selectedBranchId} title={String(branch._id) === selectedBranchId ? "Switch to another branch before editing this branch" : undefined} onClick={() => openBranch("edit", branch)}><Edit3 aria-hidden="true" /> Edit</Button>
+      <StatusActionMenu record={branch} disabled={Boolean(deactivationRestriction(branch))} disabledReason={deactivationRestriction(branch)} onSelect={confirmStatus} onMakeDefault={confirmDefault} />
     </div> : <span className="whitespace-nowrap rounded-full border border-[#bfdbfe] bg-accent px-[11px] py-[7px] text-[11px] font-bold text-primary">Read only</span> },
   ];
 
@@ -106,14 +105,16 @@ export default function BranchMaster({ selectedCompany, branches }) {
             : <span className="whitespace-nowrap rounded-full border border-[#bfdbfe] bg-accent px-[11px] py-[7px] text-[11px] font-bold text-primary">Read-only access</span>}
         </div>
       </section>
-      {notice && <div className="flex items-center gap-2 rounded-[7px] border border-[#b9ddd7] bg-[#edf9f6] px-[13px] py-[11px] text-xs font-bold text-[#087e75] [&_svg]:size-[17px]" role="status"><CheckCircle2 aria-hidden="true" /> {notice}</div>}
       <DataTable columns={columns} rows={filteredRows} emptyTitle={normalizedSearch ? "No matching results" : "No branches to show"} emptyDescription={normalizedSearch ? "Try a different branch search." : "Accessible branches will appear here."} paginated pageSize={10} fillHeight gridLines resetKey={`branch:${normalizedSearch}`} />
     </div>
 
     {editor && <MasterDialog title={`${editor.mode === "create" ? "Create" : "Edit"} branch`} description="Update the branch information below." onClose={() => setEditor(null)}>
       <BranchForm key={editor.recordId ?? "create"} initialValues={editor.values}
-        pending={saveMutation.isPending} error={errorMessage(saveMutation.error)}
-        onSubmit={(values) => saveMutation.mutateAsync({ mode: editor.mode, recordId: editor.recordId, values })}
+        pending={saveMutation.isPending} error={editor.mode === "edit" && String(editor.recordId) === selectedBranchId ? "Switch to another branch before editing this branch" : errorMessage(saveMutation.error)}
+        onSubmit={(values) => {
+          if (editor.mode === "edit" && String(editor.recordId) === selectedBranchId) return;
+          return saveMutation.mutateAsync({ mode: editor.mode, recordId: editor.recordId, values });
+        }}
         submitLabel={editor.mode === "create" ? "Create branch" : "Save branch"} onCancel={() => setEditor(null)} />
     </MasterDialog>}
 

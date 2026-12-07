@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { notifySuccess } from "@/lib/notifications";
 import { useDispatch, useSelector } from "react-redux";
-import { Building2, CheckCircle2, Edit3, Plus, Search } from "lucide-react";
+import { Building2, Edit3, Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/common/DataTable";
 import { CompanyForm } from "@/components/masters/MasterForms";
@@ -25,31 +26,30 @@ export default function CompanyMaster({ companies, canCreateCompany }) {
   const selectedCompanyId = useSelector((state) => state.workspace.selectedCompanyId);
   const [editor, setEditor] = useState(null);
   const [statusConfirmation, setStatusConfirmation] = useState(null);
-  const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const canManage = Boolean(canCreateCompany);
 
   const createMutation = useCreateCompanyMutation((data) => {
     dispatch(setSelectedCompanyId(String(data.company._id)));
     dispatch(setSelectedBranchId(String(data.main_branch._id)));
-    setNotice("Company created successfully.");
+    notifySuccess("Company created successfully.");
     setEditor(null);
   });
   const updateMutation = useUpdateCompanyMutation(() => {
-    setNotice("Company updated successfully.");
+    notifySuccess("Company updated successfully.");
     setEditor(null);
   });
   const saveMutation = editor?.mode === "create" ? createMutation : updateMutation;
 
   const statusMutation = useCompanyStatusMutation(({ isActive }) => {
-    setNotice(`Company ${isActive ? "reactivated" : "deactivated"}.`);
+    notifySuccess(`Company ${isActive ? "reactivated" : "deactivated"}.`);
     setStatusConfirmation(null);
   });
 
   function openCompany(mode, company = null) {
+    if (mode === "edit" && (company?.is_active === false || String(company?._id) === selectedCompanyId)) return;
     createMutation.reset();
     updateMutation.reset();
-    setNotice("");
     const values =
       mode === "create"
         ? { ...emptyCompanyForm }
@@ -78,14 +78,16 @@ export default function CompanyMaster({ companies, canCreateCompany }) {
       label: "Actions",
       render: (company) =>
         company.role === "admin" ? (
-          <div className="flex items-center gap-[3px] whitespace-nowrap max-[600px]:items-stretch max-[600px]:flex-col [&_button]:text-[#315578] [&_button]:hover:bg-accent [&_button]:hover:text-[#173454]">
-            {company.is_active !== false && <Button
+          <div className="flex items-center justify-end gap-2 whitespace-nowrap [&_button]:text-[#1e293b] [&_button]:hover:bg-accent [&_button]:hover:text-[#173454]">
+            <Button
               variant="ghost"
               size="sm"
+              disabled={company.is_active === false || String(company._id) === selectedCompanyId}
+              title={String(company._id) === selectedCompanyId ? "Switch to another company before editing this company" : company.is_active === false ? "Reactivate the company before editing it" : undefined}
               onClick={() => openCompany("edit", company)}
             >
               <Edit3 aria-hidden="true" /> Edit
-            </Button>}
+            </Button>
             <StatusActionMenu
               record={company}
               disabled={isSelectedActiveCompany(company)}
@@ -160,14 +162,6 @@ export default function CompanyMaster({ companies, canCreateCompany }) {
             )}
           </div>
         </section>
-        {notice && (
-          <div
-            className="flex items-center gap-2 rounded-[7px] border border-[#b9ddd7] bg-[#edf9f6] px-[13px] py-[11px] text-xs font-bold text-[#087e75] [&_svg]:size-[17px]"
-            role="status"
-          >
-            <CheckCircle2 aria-hidden="true" /> {notice}
-          </div>
-        )}
         <DataTable
           columns={columns}
           rows={filteredRows}
@@ -202,10 +196,12 @@ export default function CompanyMaster({ companies, canCreateCompany }) {
             creating={editor.mode === "create"}
             initialValues={editor.values}
             pending={saveMutation.isPending}
-            error={errorMessage(saveMutation.error)}
-            onSubmit={(values) => editor.mode === "create"
-              ? createMutation.mutateAsync(values)
-              : updateMutation.mutateAsync({ companyId: editor.recordId, payload: values })}
+            error={editor.mode === "edit" && String(editor.recordId) === selectedCompanyId ? "Switch to another company before editing this company" : errorMessage(saveMutation.error)}
+            onSubmit={(values) => {
+              if (editor.mode === "create") return createMutation.mutateAsync(values);
+              if (String(editor.recordId) === selectedCompanyId) return;
+              return updateMutation.mutateAsync({ companyId: editor.recordId, payload: values });
+            }}
             onCancel={() => setEditor(null)}
           />
         </MasterDialog>

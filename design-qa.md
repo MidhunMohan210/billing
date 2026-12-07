@@ -166,3 +166,38 @@ The first rendered pass placed the table too high above a short container and sh
 - Add master forms and transaction screens when their frontend scope is approved; the current navigation intentionally keeps those sections at a shell state.
 
 final result: passed
+
+---
+
+# Company and Branch table reference refinement
+
+- Source visual truth: `/var/folders/mr/42zm75xj0sq65jwx7t9xxl_m0000gn/T/codex-clipboard-0cf98004-66d6-4b61-a1cb-5487f3ece570.png` (1874 × 542 pixels).
+- Implementation: `design-qa/master-table-desktop.png` (977 × 365 pixels / CSS viewport, density 1), rendered from the real BranchMaster with a temporary Redux and TanStack Query fixture containing the three reference branches. The temporary preview files were removed after verification; production authentication was preserved.
+- Full and focused table comparison: `design-qa/master-table-comparison.png`. The source was normalized to 937 × 271 (@2x → @1x). The implementation table region at x20/y94 was cropped to the same dimensions. All relevant table typography, rows, badges, actions, menu and footer are readable in this combined input, so another zoomed comparison was unnecessary.
+- Mobile evidence: `design-qa/master-table-mobile.png` (390 × 650 viewport, density 1).
+- State: light theme, three active branches, Main Branch action menu open. Pala Branch is selected in Redux; Kottayam Central Branch is default.
+
+## Findings
+
+No actionable P0/P1/P2 differences remain within the requested scope.
+
+- Fonts and typography: retained the existing system sans font and compact application scale, with bold uppercase slate headings, dark branch names, normal-case status labels and menu text.
+- Spacing and layout: increased row and cell padding, widened the branch/name column, centered default/status values, aligned actions to the right, and put Make default in the overflow menu. The footer is white with a restrained border.
+- Colors and tokens: white rows, pale slate header, green active pills with a dot, blue default pill with a filled star, neutral menu labels, and subtle card/menu borders and shadows match the reference treatment.
+- Asset fidelity: no raster assets are needed; the existing Lucide icon library supplies edit, ellipsis, star, status dot and reactivation icons.
+- Copy and behavior: existing names, codes and phone data are preserved. Make default opens the original confirmation flow. Deactivate restrictions and tooltips remain intact. Delete is intentionally omitted because there is no approved delete flow. Existing pagination controls and both grid-line directions, including the fill-height empty grid, are intentionally preserved.
+- Mobile: the table scrolls horizontally within its card, branch labels wrap, and pagination remains visible. The desktop-only reference does not prescribe a different mobile layout.
+- At the short comparison viewport, the table retains internal vertical scrolling and the fixed pagination footer, as required by the existing workspace layout.
+
+## Comparison history
+
+- Initial desktop check: the name column was narrower and the footer taller than the reference. Increased the name column to 30% and reduced the footer minimum height from 62px to 52px.
+- Final capture: the combined reference/implementation comparison shows the revised proportions, matching badge/menu hierarchy and preserved grid lines. No further P0/P1/P2 corrections were identified.
+
+## Verification
+
+- Browser: menu opening, Make default confirmation and cancellation checked; desktop and mobile screenshots captured. Browser console error logs were empty.
+- Complete frontend Vitest suite: 10 files, 98 tests passed, including selected-workspace deactivation regressions and two relocated Make default tests.
+- Production build: passed; existing bundle-size warning remains.
+
+final result: passed

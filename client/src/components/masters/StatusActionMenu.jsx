@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { EllipsisVertical, Power, RotateCcw } from "lucide-react";
+import { EllipsisVertical, Power, RotateCcw, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
-export function StatusActionMenu({ record, disabled = false, disabledReason, onSelect }) {
+export function StatusActionMenu({ record, disabled = false, disabledReason, onSelect, onMakeDefault }) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef(null);
   const menuRef = useRef(null);
@@ -39,7 +38,7 @@ export function StatusActionMenu({ record, disabled = false, disabledReason, onS
 
   const triggerRect = open ? triggerRef.current?.getBoundingClientRect() : null;
   const menuStyle = triggerRect ? {
-    left: Math.max(8, Math.min(triggerRect.right - 148, window.innerWidth - 156)),
+    left: Math.max(8, Math.min(triggerRect.right - 176, window.innerWidth - 184)),
     top: triggerRect.bottom + 5,
   } : undefined;
 
@@ -56,14 +55,29 @@ export function StatusActionMenu({ record, disabled = false, disabledReason, onS
       <EllipsisVertical aria-hidden="true" />
     </Button>
     {open && triggerRect && createPortal(
-      <div ref={menuRef} className="fixed z-[90] min-w-[148px] rounded-[7px] border border-[#d5dfe8] bg-white p-[5px] shadow-[0_10px_28px_rgb(23_52_84/18%)]" role="menu" style={menuStyle}>
+      <div ref={menuRef} className="fixed z-[90] min-w-[176px] rounded-[9px] border border-[#e2e8f0] bg-white p-[7px] shadow-[0_10px_28px_rgb(23_52_84/18%)]" role="menu" style={menuStyle}>
+        {onMakeDefault && <button
+          type="button"
+          role="menuitem"
+          className="flex min-h-[36px] w-full cursor-pointer items-center gap-2 rounded-[5px] px-2 py-2 text-left text-[13px] font-medium text-[#1e293b] outline-none hover:bg-accent focus-visible:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
+          disabled={record.is_default || isInactive}
+          title={record.is_default ? "This branch is already the default" : isInactive ? "Reactivate the branch before making it default" : undefined}
+          onClick={() => {
+            if (record.is_default || isInactive) return;
+            setOpen(false);
+            onMakeDefault(record);
+          }}
+        >
+          <Star className="size-4" aria-hidden="true" /> Make default
+        </button>}
         <button
           type="button"
           role="menuitem"
-          className={cn("flex min-h-[34px] w-full cursor-pointer select-none items-center gap-2 rounded-[5px] px-[9px] py-[7px] text-left text-xs font-semibold outline-none hover:bg-accent focus-visible:bg-accent disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:size-[15px]", isInactive ? "text-[#315578] hover:text-[#173454]" : "text-[#a5483d] hover:bg-[#fff0ee] hover:text-[#953b31] focus-visible:bg-[#fff0ee] focus-visible:text-[#953b31]")}
+          className="flex min-h-[36px] w-full cursor-pointer select-none items-center gap-2 rounded-[5px] px-2 py-2 text-left text-[13px] font-medium text-[#1e293b] outline-none hover:bg-accent hover:text-[#0f172a] focus-visible:bg-accent disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:size-[15px]"
           disabled={disabled}
           title={disabled ? disabledReason : undefined}
           onClick={() => {
+            if (disabled) return;
             setOpen(false);
             onSelect(record);
           }}
