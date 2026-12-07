@@ -3,12 +3,17 @@ import { ArrowLeft, Building2, Check, Store, X } from "lucide-react";
 import { useBranchesQuery } from "@/queries/branchQueries";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { CloudLoader } from "@/components/common/CloudLoader";
 
-export function WorkspaceDialog({ companies, companyId, branchId, onSwitch, onClose }) {
+export function WorkspaceDialog({ companies, companyId, branchId, onSwitch, onClose, onSwitchingChange }) {
   const [step, setStep] = useState("company");
   const [draftCompanyId, setDraftCompanyId] = useState(companyId);
   const [draftBranchId, setDraftBranchId] = useState(branchId);
   const [error, setError] = useState("");
+  const [switching, setSwitching] = useState(false);
+  const [destination, setDestination] = useState(null);
+  const switchingRef = useRef(false);
+  const mountedRef = useRef(true);
   const dialogRef = useRef(null);
   const closeRef = useRef(null);
   const onCloseRef = useRef(onClose);
@@ -20,11 +25,16 @@ export function WorkspaceDialog({ companies, companyId, branchId, onSwitch, onCl
   const currentWorkspace = draftCompanyId === companyId && draftBranchId === branchId;
 
   useEffect(() => {
+    mountedRef.current = true;
     const previousFocus = document.activeElement;
     closeRef.current?.focus();
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     function handleKeyDown(event) {
+      if (switchingRef.current) {
+        if (event.key === "Escape" || event.key === "Tab") event.preventDefault();
+        return;
+      }
       if (event.key === "Escape") onCloseRef.current();
       if (event.key !== "Tab") return;
       const focusable = dialogRef.current?.querySelectorAll('button:not(:disabled)');
@@ -41,6 +51,7 @@ export function WorkspaceDialog({ companies, companyId, branchId, onSwitch, onCl
     }
     document.addEventListener("keydown", handleKeyDown);
     return () => {
+      mountedRef.current = false;
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", handleKeyDown);
       previousFocus?.focus?.();
@@ -53,22 +64,37 @@ export function WorkspaceDialog({ companies, companyId, branchId, onSwitch, onCl
     setError("");
   }
 
-  function switchWorkspace() {
-    if (!selectedCompany || !validBranch || currentWorkspace) return;
-    try {
-      if (!onSwitch(draftCompanyId, draftBranchId)) {
-        setError("Could not switch workspace. Please try again.");
-        return;
-      }
-      onClose();
-    } catch {
-      setError("Could not switch workspace. Please try again.");
-    }
+  async function switchWorkspace() {
+    if (switchingRef.current || !selectedCompany || !validBranch || currentWorkspace) return;
+    switchingRef.current = true;
+    setSwitching(true);
+    const branch = branches.find((branch) => String(branch._id ?? branch.id) === draftBranchId);
+    setDestination({ companyName: selectedCompany.company_name ?? selectedCompany.name, branchName: branch.branch_name ?? branch.name });
+    setError("");
+    onSwitchingChange?.(true);
+    dialogRef.current?.focus();
+    const [result] = await Promise.allSettled([
+      Promise.resolve().then(() => onSwitch(draftCompanyId, draftBranchId)),
+      new Promise((resolve) => setTimeout(resolve, 1200)),
+    ]);
+    if (!mountedRef.current) return;
+    switchingRef.current = false;
+    setSwitching(false);
+    onSwitchingChange?.(false);
+    if (result.status === "fulfilled" && result.value) onCloseRef.current();
+    else setError("Could not switch workspace. Please try again.");
   }
 
   return (
-    <div className="fixed inset-0 z-60 grid place-items-center bg-[#081524]/70 p-4 backdrop-blur-[3px]" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="workspace-dialog-title" className="flex max-h-[min(88dvh,640px)] w-full max-w-[480px] flex-col overflow-hidden rounded-2xl bg-white shadow-[0_24px_70px_rgb(3_12_24/45%)]">
+    <div className="fixed inset-0 z-[100] grid place-items-center bg-[#081524]/70 p-4 backdrop-blur-[3px]" onMouseDown={(event) => { if (!switchingRef.current && event.target === event.currentTarget) onClose(); }}>
+      <section ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-busy={switching} aria-labelledby="workspace-dialog-title" className="flex max-h-[min(88dvh,640px)] w-full max-w-[480px] flex-col overflow-hidden rounded-2xl bg-white shadow-[0_24px_70px_rgb(3_12_24/45%)] outline-none">
+        {switching ? <div className="flex min-h-0 flex-col items-center overflow-y-auto px-6 py-10 text-center" role="status" aria-live="polite">
+          <CloudLoader />
+          <h2 id="workspace-dialog-title" className="mt-4 text-xl font-semibold tracking-tight text-[#23354d]">Switching workspace</h2>
+          <p className="mt-4 max-w-full break-words text-base font-semibold text-primary">{destination.companyName}</p>
+          <p className="mt-1 max-w-full break-words text-sm text-[#52677f]">{destination.branchName}</p>
+          <p className="mt-6 text-sm text-[#71829b]">Preparing your workspace...</p>
+        </div> : <>
         <header className="flex items-start justify-between gap-4 bg-[#1d2d40] px-6 py-5 max-[600px]:px-4">
           <div>
             <p className="text-[11px] font-bold tracking-[.12em] text-[#a9bbd0] uppercase">Retail Billing</p>
@@ -91,7 +117,7 @@ export function WorkspaceDialog({ companies, companyId, branchId, onSwitch, onCl
               {selected && <Check className="size-5 shrink-0 text-primary" aria-label="Selected company" />}
             </button>;
           })}</div> : <p className="rounded-xl border border-[#d9e4ef] bg-[#f8fafc] px-4 py-6 text-sm text-[#52677f]">No available companies.</p>)}
-          {step === "branch" && (branchesQuery.isPending ? <p className="rounded-xl border border-[#d9e4ef] bg-[#f8fafc] px-4 py-6 text-sm text-[#52677f]" role="status">Loading branches…</p> : branchesQuery.isError ? <div className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-4 py-5 text-sm text-[#991b1b]" role="alert">Could not load branches. <button type="button" onClick={() => branchesQuery.refetch()} className="font-semibold underline">Try again</button></div> : branches.length ? <div className="grid gap-2">{branches.map((branch) => {
+          {step === "branch" && (branchesQuery.isPending ? <p className="rounded-xl border border-[#d9e4ef] bg-[#f8fafc] px-4 py-6 text-sm text-[#52677f]" role="status">Loading branches…</p> : branchesQuery.isError && branchesQuery.data === undefined ? <div className="rounded-xl border border-[#fecaca] bg-[#fef2f2] px-4 py-5 text-sm text-[#991b1b]" role="alert">Could not load branches. <button type="button" onClick={() => branchesQuery.refetch()} className="font-semibold underline">Try again</button></div> : branches.length ? <div className="grid gap-2">{branches.map((branch) => {
             const id = String(branch._id ?? branch.id);
             const selected = id === draftBranchId;
             return <button key={id} type="button" onClick={() => { setDraftBranchId(id); setError(""); }} className={cn("flex min-h-14 items-center gap-3 rounded-xl border px-4 py-3 text-left transition-colors hover:border-primary hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary", selected ? "border-primary bg-accent" : "border-[#d9e4ef] bg-white")}>
@@ -114,6 +140,7 @@ export function WorkspaceDialog({ companies, companyId, branchId, onSwitch, onCl
             )}
           </div>
         </footer>
+        </>}
       </section>
     </div>
   );

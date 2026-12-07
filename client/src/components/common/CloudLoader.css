@@ -1,0 +1,81 @@
+/* Cloud Loader by andrew-manzyk (Andrew Manzyk), MIT. See /licenses/CloudLoader.LICENSE.txt. */
+.rb-cloud-loader {
+  --rb-cloud-color: #4387f4;
+  --rb-arrows-color: #80b1ff;
+  --rb-time-animation: 1s;
+  transform: scale(1); /* You can change the size */
+}
+
+.rb-cloud-loader .rb-cloud-svg {
+  width: 100px;
+  height: 100px;
+}
+
+.rb-cloud-loader .rb-cloud-svg rect {
+  fill: var(--rb-cloud-color);
+}
+
+.rb-cloud-loader .rb-cloud-svg g:nth-child(3) {
+  transform-origin: 50% 72.8938%;
+  fill: var(--rb-arrows-color);
+  filter: drop-shadow(0 0 8px black);
+  animation: rb-cloud-rotation var(--rb-time-animation) linear infinite;
+}
+
+.rb-cloud-loader .rb-cloud-shapes g g circle {
+  animation: rb-cloud-cloud calc(var(--rb-time-animation) * 2) linear infinite;
+}
+
+.rb-cloud-loader .rb-cloud-shapes g g circle:nth-child(2) {
+  animation-delay: calc((var(--rb-time-animation) * 2) / -3);
+}
+
+.rb-cloud-loader .rb-cloud-shapes g g circle:nth-child(3) {
+  animation-delay: calc((var(--rb-time-animation) * 2) / -1.5);
+}
+
+.rb-cloud-loader svg .rb-cloud-lines g line {
+  stroke-width: 5;
+  transform-origin: 50% 50%;
+  rotate: -65deg;
+  animation: rb-cloud-lines calc(var(--rb-time-animation) / 1.33) linear infinite;
+}
+
+@keyframes rb-cloud-rotation {
+  0% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(180deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes rb-cloud-lines {
+  0% {
+    transform: translateY(-10px);
+  }
+  100% {
+    transform: translateY(8px);
+  }
+}
+
+@keyframes rb-cloud-cloud {
+  0% {
+    cx: 20;
+    cy: 60;
+    r: 15;
+  }
+  50% {
+    cx: 50;
+    cy: 45;
+    r: 20;
+  }
+  100% {
+    cx: 80;
+    cy: 60;
+    r: 15;
+  }
+}

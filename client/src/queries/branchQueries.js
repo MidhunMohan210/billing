@@ -19,7 +19,15 @@ export function useWorkspaceBranchCache() {
   const queryClient = useQueryClient();
   return {
     getBranches: (companyId) => queryClient.getQueryData(branchKeys.forCompany(companyId)) ?? [],
-    clearWorkspaceData: () => queryClient.removeQueries({ queryKey: branchKeys.workspaceData }),
+    prepareBranches: (companyId) => queryClient.fetchQuery({
+      queryKey: branchKeys.forCompany(companyId),
+      queryFn: () => fetchBranches(companyId),
+      staleTime: 0,
+    }),
+    clearWorkspaceData: async () => {
+      await queryClient.cancelQueries({ queryKey: branchKeys.workspaceData });
+      queryClient.removeQueries({ queryKey: branchKeys.workspaceData });
+    },
   };
 }
 

@@ -138,6 +138,7 @@ it("renders nested master routes and switches workspace without changing the rou
     selectedBranchId: "branch-b",
   }));
   expect(screen.getByTestId("route-path")).toHaveTextContent("/dashboard/masters/branch");
+  await waitFor(() => expect(screen.queryByRole("heading", { name: "Switching workspace" })).not.toBeInTheDocument(), { timeout: 2500 });
   expect(screen.getByRole("heading", { name: "Branches" })).toBeInTheDocument();
 });
 

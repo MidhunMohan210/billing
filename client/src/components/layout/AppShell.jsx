@@ -70,6 +70,7 @@ export function AppShell({
 }) {
   const [sidebarFlyout, setSidebarFlyout] = useState(null);
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
+  const [workspaceSwitching, setWorkspaceSwitching] = useState(false);
   const [flyoutTop, setFlyoutTop] = useState(160);
   const mastersButtonRef = useRef(null);
   const flyoutRef = useRef(null);
@@ -154,7 +155,8 @@ export function AppShell({
     "grid h-[59px] w-[59px] cursor-pointer place-items-center border border-l-0 border-white/10 text-[#bfd1e7] transition-colors hover:bg-primary/80 hover:text-white max-[800px]:h-[52px]";
 
   return (
-    <div className="grid min-h-dvh grid-cols-[59px_minmax(0,1fr)] bg-background font-sans text-[#23354d] max-[600px]:block">
+    <>
+    <div inert={workspaceOpen ? true : undefined} className="grid min-h-dvh grid-cols-[59px_minmax(0,1fr)] bg-background font-sans text-[#23354d] max-[600px]:block">
       <aside
         className={cn(
           "sticky top-0 z-30 flex h-dvh w-[59px] flex-col overflow-hidden border-r border-white/10 bg-[#142f50] max-[600px]:fixed max-[600px]:left-0 max-[600px]:-translate-x-full max-[600px]:transition-transform max-[600px]:shadow-[7px_0_18px_#13233d20]",
@@ -211,8 +213,6 @@ export function AppShell({
           )}
         </div>
       </aside>
-
-      {workspaceOpen && <WorkspaceDialog companies={companies} companyId={companyId} branchId={branchId} onSwitch={onSwitchWorkspace} onClose={() => setWorkspaceOpen(false)} />}
 
       {sidebarFlyout === "masters" && (
         <div
@@ -412,9 +412,11 @@ export function AppShell({
               "h-full min-h-0 overflow-hidden pt-0 pb-[16px] max-[800px]:pt-0 max-[800px]:pb-[16px] max-[600px]:pt-0 max-[600px]:pb-[12px]",
           )}
         >
-          {children}
+          {!workspaceSwitching && children}
         </main>
       </div>
     </div>
+    {workspaceOpen && <WorkspaceDialog companies={companies} companyId={companyId} branchId={branchId} onSwitch={onSwitchWorkspace} onSwitchingChange={setWorkspaceSwitching} onClose={() => setWorkspaceOpen(false)} />}
+    </>
   );
 }

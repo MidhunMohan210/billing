@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Outlet, useMatch, useNavigate } from "react-router-dom";
 import {
@@ -159,7 +159,13 @@ export default function Dashboard({ user, onLogout }) {
   const masterMatch = useMatch("/dashboard/masters/:master/*");
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const { getBranches, clearWorkspaceData } = useWorkspaceBranchCache();
+  const { getBranches, prepareBranches, clearWorkspaceData } = useWorkspaceBranchCache();
+  const switchingRef = useRef(false);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
   const logoutMutation = useLogoutMutation();
   const { selectedCompanyId, selectedBranchId } = useSelector(
     (state) => state.workspace,
@@ -236,15 +242,24 @@ export default function Dashboard({ user, onLogout }) {
     ? masterMatch.params.master
     : "company";
 
-  function switchWorkspace(companyId, branchId) {
+  async function switchWorkspace(companyId, branchId) {
+    if (switchingRef.current) return false;
     if (!activeCompanies.some((company) => String(company._id) === companyId)) return false;
     const availableBranches = getBranches(companyId);
     if (!availableBranches.some((branch) => branch.is_active !== false && String(branch._id) === branchId)) return false;
     if (companyId === selectedCompanyId && branchId === selectedBranchId) return true;
-    dispatch(setSelectedCompanyId(companyId));
-    dispatch(setSelectedBranchId(branchId));
-    clearWorkspaceData();
-    return true;
+    switchingRef.current = true;
+    try {
+      const destinationBranches = await prepareBranches(companyId);
+      if (!mountedRef.current || !destinationBranches.some((branch) => branch.is_active !== false && String(branch._id) === branchId)) return false;
+      await clearWorkspaceData();
+      if (!mountedRef.current) return false;
+      dispatch(setSelectedCompanyId(companyId));
+      dispatch(setSelectedBranchId(branchId));
+      return true;
+    } finally {
+      switchingRef.current = false;
+    }
   }
 
   async function logout() {
