@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { Provider } from "react-redux";
 import { BrowserRouter } from "react-router-dom";
 import { Toaster } from "sonner";
@@ -22,6 +23,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
           <App />
           <Toaster position="bottom-right" theme="dark" visibleToasts={1} closeButton />
         </BrowserRouter>
+        {import.meta.env.DEV && <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" />}
       </QueryClientProvider>
     </Provider>
   </React.StrictMode>,

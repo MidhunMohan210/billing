@@ -141,8 +141,10 @@ it("shows logout failure on the workspace error screen", async () => {
     return Promise.reject({ config, code: "ERR_NETWORK" });
   });
   expect(await screen.findByText("Could not load companies")).toBeInTheDocument();
-  await userEvent.setup().click(screen.getByRole("button", { name: "Log out" }));
-  expect(await screen.findByRole("alert")).toHaveTextContent("Could not log out");
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: /Asha/ }));
+  await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
+  expect(await screen.findByText("Could not log out. Please try again.")).toBeInTheDocument();
 });
 
 it("shows logout failure in the workspace profile menu", async () => {

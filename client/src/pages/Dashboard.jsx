@@ -4,8 +4,6 @@ import { Outlet, useMatch, useNavigate } from "react-router-dom";
 import {
   Building2,
   LayoutDashboard,
-  LoaderCircle,
-  RefreshCw,
 } from "lucide-react";
 import { useLogoutMutation } from "@/queries/authQueries";
 import { useBranchesQuery, useWorkspaceBranchCache } from "@/queries/branchQueries";
@@ -13,6 +11,8 @@ import { useCompaniesQuery } from "@/queries/companyQueries";
 import { Button } from "@/components/ui/button";
 import { AppShell } from "@/components/layout/AppShell";
 import { DataTable } from "@/components/common/DataTable";
+import { PageLoader } from "@/components/common/PageLoader";
+import { PageError } from "@/components/common/PageError";
 import { MASTER_ITEMS, MODULES } from "@/constants/navigation";
 import { UNITS } from "@/constants/units";
 import { setSelectedBranchId, setSelectedCompanyId } from "@/redux/slices/workspaceSlice";
@@ -84,48 +84,6 @@ function PageHeading({ icon: Icon, eyebrow, title, description, action }) {
       </div>
       {action}
     </div>
-  );
-}
-
-function QueryState({
-  loading = false,
-  title,
-  description,
-  onRetry,
-  onLogout,
-  loggingOut = false,
-  logoutError = "",
-}) {
-  return (
-    <main className="grid min-h-dvh place-items-center bg-[#f8fafc] p-6 font-sans text-[#23354d]">
-      <div className="grid w-[min(100%,430px)] justify-items-center gap-2.5 rounded-xl border border-[#d9e4ef] bg-white p-[38px] text-center shadow-[0_8px_30px_#17345412] [&>svg]:size-[34px] [&>svg]:text-primary">
-        {loading ? (
-          <LoaderCircle
-            className="animate-spin text-primary"
-            aria-hidden="true"
-          />
-        ) : (
-          <Building2 aria-hidden="true" />
-        )}
-        <h1 className="mt-[7px] text-xl font-extrabold text-[#23354d]">
-          {title}
-        </h1>
-        <p className="text-[13px] text-[#71829b]">{description}</p>
-        <div className="mt-2.5 flex gap-2">
-          {onRetry && (
-            <Button onClick={onRetry}>
-              <RefreshCw aria-hidden="true" /> Try again
-            </Button>
-          )}
-          {onLogout && (
-            <Button variant="outline" onClick={onLogout} disabled={loggingOut}>
-              {loggingOut ? "Signing out…" : "Log out"}
-            </Button>
-          )}
-        </div>
-        {logoutError && <p role="alert" className="text-sm text-destructive">{logoutError}</p>}
-      </div>
-    </main>
   );
 }
 
@@ -302,34 +260,7 @@ export default function Dashboard({ user, onLogout }) {
     }
   }
 
-  if (companiesQuery.isPending) {
-    return (
-      <QueryState
-        loading
-        title="Loading your workspace"
-        description="Fetching the companies you can access…"
-        onLogout={logout}
-        loggingOut={loggingOut}
-        logoutError={logoutError}
-      />
-    );
-  }
-  if (companiesQuery.isError) {
-    return (
-      <QueryState
-        title="Could not load companies"
-        description={
-          companiesQuery.error?.response?.data?.message ||
-          "Check your connection and try again."
-        }
-        onRetry={companiesQuery.refetch}
-        onLogout={logout}
-        loggingOut={loggingOut}
-        logoutError={logoutError}
-      />
-    );
-  }
-  if (!activeCompanies.length) {
+  if (companiesQuery.data !== undefined && !activeCompanies.length) {
     return (
       <CreateCompany user={user} onLogout={logout} loggingOut={loggingOut} logoutError={logoutError} companies={companies} canCreateCompany={canCreateCompany} />
     );
@@ -341,38 +272,20 @@ export default function Dashboard({ user, onLogout }) {
     (Boolean(preferredBranchId) && !selectedBranch);
 
   let content;
-  if (branchesQuery.isError) {
-    content = (
-      <div className="flex min-h-[396px] flex-col items-center justify-center gap-[11px] rounded-[10px] border border-[#d9e4ef] bg-white text-center shadow-[0_2px_4px_#1c3d5e1c] max-[600px]:min-h-[324px] max-[600px]:p-[18px]">
-        <div className="grid size-[49px] place-items-center rounded-xl bg-accent text-primary">
-          <Building2 aria-hidden="true" />
-        </div>
-        <h2 className="text-[17px] font-bold">Could not load branches</h2>
-        <p className="mb-1.5 text-[#71829b]">
-          {branchesQuery.error?.response?.data?.message ||
-            "Check your connection and try again."}
-        </p>
-        <Button variant="outline" onClick={() => branchesQuery.refetch()}>
-          <RefreshCw aria-hidden="true" /> Try again
-        </Button>
-      </div>
-    );
+  if (companiesQuery.isError && companiesQuery.data === undefined) {
+    content = <PageError title="Could not load companies"
+      description={companiesQuery.error?.response?.data?.message || "Check your connection and try again."}
+      onRetry={companiesQuery.refetch} />;
+  } else if (companiesQuery.isPending) {
+    content = <PageLoader message="Loading companies…" />;
+  } else if (section === "masters" && master === "company") {
+    content = <Outlet context={{ companies, canCreateCompany, selectedCompany, branches, selectedBranchId }} />;
+  } else if (branchesQuery.isError && branchesQuery.data === undefined) {
+    content = <PageError title="Could not load branches"
+      description={branchesQuery.error?.response?.data?.message || "Check your connection and try again."}
+      onRetry={branchesQuery.refetch} />;
   } else if (waitingForSelection) {
-    content = (
-      <div
-        className="flex min-h-[396px] flex-col items-center justify-center gap-[11px] rounded-[10px] border border-[#d9e4ef] bg-white text-center shadow-[0_2px_4px_#1c3d5e1c] max-[600px]:min-h-[324px] max-[600px]:p-[18px]"
-        aria-live="polite"
-      >
-        <LoaderCircle
-          className="animate-spin text-primary"
-          aria-hidden="true"
-        />
-        <h2 className="text-[17px] font-bold">Loading workspace</h2>
-        <p className="mb-1.5 text-[#71829b]">
-          Validating your company and branch selection…
-        </p>
-      </div>
-    );
+    content = <PageLoader message="Loading branches…" />;
   } else if (!preferredBranchId) {
     content = (
       <div className="flex min-h-[396px] flex-col items-center justify-center gap-[11px] rounded-[10px] border border-[#d9e4ef] bg-white text-center shadow-[0_2px_4px_#1c3d5e1c] max-[600px]:min-h-[324px] max-[600px]:p-[18px]">
