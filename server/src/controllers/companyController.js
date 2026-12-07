@@ -3,7 +3,8 @@ import { createCompany, listCompanies, setCompanyStatus, updateCompany } from ".
 
 export async function index(req, res, next) {
   try {
-    return res.json({ companies: await listCompanies(req.user._id) });
+    const { companies, canCreateCompany } = await listCompanies(req.user._id);
+    return res.json({ companies, can_create_company: canCreateCompany });
   } catch (error) {
     return next(error);
   }

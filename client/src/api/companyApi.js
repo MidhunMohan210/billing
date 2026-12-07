@@ -2,7 +2,7 @@ import { api } from "@/api/api";
 
 export async function fetchCompanies() {
   const { data } = await api.get("/api/companies");
-  return data.companies;
+  return data;
 }
 
 export async function createCompany(payload) {

@@ -210,7 +210,9 @@ export default function Dashboard({ user, onLogout }) {
   const [logoutError, setLogoutError] = useState("");
 
   const companiesQuery = useCompaniesQuery();
-  const companies = companiesQuery.data ?? [];
+  const companyData = companiesQuery.data ?? { companies: [], can_create_company: false };
+  const companies = companyData.companies ?? [];
+  const canCreateCompany = companyData.can_create_company ?? (companies.length === 0 || companies.some((company) => company.role === "admin"));
   const activeCompanies = companies.filter(
     (company) => company.is_active !== false,
   );
@@ -329,7 +331,7 @@ export default function Dashboard({ user, onLogout }) {
   }
   if (!activeCompanies.length) {
     return (
-      <CreateCompany user={user} onLogout={logout} loggingOut={loggingOut} logoutError={logoutError} companies={companies} />
+      <CreateCompany user={user} onLogout={logout} loggingOut={loggingOut} logoutError={logoutError} companies={companies} canCreateCompany={canCreateCompany} />
     );
   }
 
@@ -384,7 +386,7 @@ export default function Dashboard({ user, onLogout }) {
       </div>
     );
   } else {
-    content = <Outlet context={{ companies, selectedCompany, branches, selectedBranchId }} />;
+    content = <Outlet context={{ companies, canCreateCompany, selectedCompany, branches, selectedBranchId }} />;
   }
 
   return (

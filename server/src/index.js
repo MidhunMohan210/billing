@@ -3,9 +3,10 @@ import mongoose from "mongoose";
 import { createApp } from "./app.js";
 import Branch from "./models/Branch.js";
 import Company from "./models/Company.js";
-import CompanyUser from "./models/CompanyUser.js";
+import { ensureCompanyUserIndexes } from "./models/CompanyUser.js";
 import User from "./models/User.js";
 import UserSession from "./models/UserSession.js";
+import { ensureMasterIndexes } from "./services/masterCompatibility.js";
 
 const app = createApp();
 const port = Number(process.env.PORT) || 5001;
@@ -19,12 +20,13 @@ async function start() {
   }
 
   await mongoose.connect(process.env.MONGODB_URI);
+  await ensureMasterIndexes();
   await Promise.all([
     User.init(),
     UserSession.init(),
     Company.init(),
     Branch.init(),
-    CompanyUser.init(),
+    ensureCompanyUserIndexes(),
   ]);
   console.log("MongoDB connected");
 

@@ -1,22 +1,23 @@
 import { useState } from "react";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import { CheckCircle2, Edit3, Plus, Search, Star, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DataTable } from "@/components/common/DataTable";
-import { BranchFields, MasterFormActions, emptyBranchForm } from "@/components/masters/MasterForms";
+import { BranchForm } from "@/components/masters/MasterForms";
+import { branchFormValues, emptyBranchForm } from "@/schemas/branchSchema";
 import { ConfirmationDialog, MasterDialog } from "@/components/common/MasterDialog";
 import { StatusActionMenu } from "@/components/masters/StatusActionMenu";
 import { useBranchStatusMutation, useDefaultBranchMutation, useSaveBranchMutation } from "@/queries/branchQueries";
 import { setSelectedBranchId } from "@/redux/slices/workspaceSlice";
 
-const branchEditFields = ["branch_name", "branch_code", "phone", "email", "gstin", "address_line1", "address_line2", "city", "state", "pincode", "country"];
 
 function errorMessage(error) {
   return error?.response?.data?.message || (error ? "The request could not be completed. Please try again." : "");
 }
 
-export default function BranchMaster({ selectedCompany, branches, selectedBranchId }) {
+export default function BranchMaster({ selectedCompany, branches }) {
   const dispatch = useDispatch();
+  const selectedBranchId = useSelector((state) => state.workspace.selectedBranchId);
   const [editor, setEditor] = useState(null);
   const [confirmation, setConfirmation] = useState(null);
   const [notice, setNotice] = useState("");
@@ -46,16 +47,21 @@ export default function BranchMaster({ selectedCompany, branches, selectedBranch
     setNotice("");
     const values = mode === "create"
       ? { ...emptyBranchForm }
-      : Object.fromEntries(branchEditFields.map((field) => [field, branch[field] ?? emptyBranchForm[field]]));
+      : branchFormValues(branch);
     setEditor({ mode, recordId: branch?._id, values });
   }
 
-  function changeEditorField(event) {
-    const { name, value } = event.target;
-    setEditor((current) => ({ ...current, values: { ...current.values, [name]: value } }));
+
+  function deactivationRestriction(branch) {
+    if (branch.is_active === false) return undefined;
+    if (String(branch._id) === selectedBranchId) return "Switch to another branch before deactivating this branch";
+    if (branch.is_default) return "Change the default branch before deactivating it";
+    if (activeBranchCount <= 1) return "The last active branch cannot be deactivated";
+    return undefined;
   }
 
   function confirmStatus(branch) {
+    if (deactivationRestriction(branch)) return;
     statusMutation.reset();
     setConfirmation({ kind: "status", branch, isActive: !branch.is_active });
   }
@@ -75,7 +81,7 @@ export default function BranchMaster({ selectedCompany, branches, selectedBranch
     { key: "actions", label: "Actions", render: (branch) => isAdmin ? <div className="flex items-center gap-[3px] whitespace-nowrap max-[600px]:items-stretch max-[600px]:flex-col [&_button]:text-[#315578] [&_button]:hover:bg-accent [&_button]:hover:text-[#173454] [&_button:disabled]:opacity-40">
       <Button variant="ghost" size="sm" onClick={() => openBranch("edit", branch)}><Edit3 aria-hidden="true" /> Edit</Button>
       {!branch.is_default && <Button variant="ghost" size="sm" onClick={() => confirmDefault(branch)} disabled={branch.is_active === false} title={branch.is_active === false ? "Reactivate the branch before making it default" : undefined}><Star aria-hidden="true" /> Make default</Button>}
-      <StatusActionMenu record={branch} disabled={branch.is_active !== false && (branch.is_default || activeBranchCount <= 1)} disabledReason={branch.is_default ? "Change the default branch before deactivating it" : "The last active branch cannot be deactivated"} onSelect={confirmStatus} />
+      <StatusActionMenu record={branch} disabled={Boolean(deactivationRestriction(branch))} disabledReason={deactivationRestriction(branch)} onSelect={confirmStatus} />
     </div> : <span className="whitespace-nowrap rounded-full border border-[#bfdbfe] bg-accent px-[11px] py-[7px] text-[11px] font-bold text-primary">Read only</span> },
   ];
 
@@ -105,10 +111,10 @@ export default function BranchMaster({ selectedCompany, branches, selectedBranch
     </div>
 
     {editor && <MasterDialog title={`${editor.mode === "create" ? "Create" : "Edit"} branch`} description="Update the branch information below." onClose={() => setEditor(null)}>
-      <form className="grid gap-6" onSubmit={(event) => { event.preventDefault(); saveMutation.mutate(editor); }}>
-        <BranchFields values={editor.values} onChange={changeEditorField} idPrefix="manage-branch" />
-        <MasterFormActions pending={saveMutation.isPending} error={errorMessage(saveMutation.error)} submitLabel={editor.mode === "create" ? "Create branch" : "Save branch"} onCancel={() => setEditor(null)} />
-      </form>
+      <BranchForm key={editor.recordId ?? "create"} initialValues={editor.values}
+        pending={saveMutation.isPending} error={errorMessage(saveMutation.error)}
+        onSubmit={(values) => saveMutation.mutateAsync({ mode: editor.mode, recordId: editor.recordId, values })}
+        submitLabel={editor.mode === "create" ? "Create branch" : "Save branch"} onCancel={() => setEditor(null)} />
     </MasterDialog>}
 
     {confirmation?.kind === "status" && <ConfirmationDialog
@@ -119,7 +125,11 @@ export default function BranchMaster({ selectedCompany, branches, selectedBranch
       pending={statusMutation.isPending}
       error={errorMessage(statusMutation.error)}
       onCancel={() => setConfirmation(null)}
-      onConfirm={() => statusMutation.mutate({ branchId: confirmation.branch._id, isActive: confirmation.isActive })}
+      onConfirm={() => {
+        const branch = branches.find((branch) => String(branch._id) === String(confirmation.branch._id)) ?? confirmation.branch;
+        if (!confirmation.isActive && deactivationRestriction(branch)) return;
+        statusMutation.mutate({ branchId: confirmation.branch._id, isActive: confirmation.isActive });
+      }}
     />}
     {confirmation?.kind === "default" && <ConfirmationDialog
       title={`Make ${confirmation.branch.branch_name} the default?`}

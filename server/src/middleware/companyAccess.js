@@ -35,7 +35,7 @@ export function requireAdmin(req, res, next) {
 
 export function requireActiveCompany(req, res, next) {
   if (!req.company.is_active) {
-    return res.status(409).json({ message: "Reactivate the company before changing its branches" });
+    return res.status(409).json({ message: "Reactivate the company before making changes" });
   }
   next();
 }

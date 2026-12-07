@@ -8,8 +8,8 @@ import BranchMaster from "@/pages/masters/BranchMaster";
 import ProtectedRoute from "@/routes/ProtectedRoute";
 
 function CompanyRoute() {
-  const { companies } = useOutletContext();
-  return <CompanyMaster companies={companies} />;
+  const { companies, canCreateCompany } = useOutletContext();
+  return <CompanyMaster companies={companies} canCreateCompany={canCreateCompany} />;
 }
 
 function BranchRoute() {

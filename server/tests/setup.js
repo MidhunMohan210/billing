@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import Branch from "../src/models/Branch.js";
 import Company from "../src/models/Company.js";
-import CompanyUser from "../src/models/CompanyUser.js";
+import { ensureCompanyUserIndexes } from "../src/models/CompanyUser.js";
 import User from "../src/models/User.js";
 import UserSession from "../src/models/UserSession.js";
 
@@ -50,7 +50,8 @@ beforeAll(async () => {
     UserSession.init(),
     Company.init(),
     Branch.init(),
-    CompanyUser.init(),
+    Branch.createIndexes(),
+    ensureCompanyUserIndexes(),
   ]);
 });
 
