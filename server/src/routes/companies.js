@@ -4,6 +4,10 @@ import { requireAuth } from "../middleware/auth.js";
 import Branch from "../models/Branch.js";
 import Company from "../models/Company.js";
 import CompanyUser from "../models/CompanyUser.js";
+import Tax from "../models/Tax.js";
+import HsnSac from "../models/HsnSac.js";
+import { HSN_SAC_TYPES } from "../models/HsnSac.js";
+import { TAX_TYPES } from "../models/Tax.js";
 
 const router = Router();
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -24,6 +28,9 @@ const branchFields = [
   "pincode",
   "country",
 ];
+const taxFields = ["tax_code", "tax_name", "tax_type", "tax_rate", "cess_rate", "is_tax_inclusive", "effective_from", "effective_to"];
+const hsnSacFields = ["code", "code_type", "description", "default_tax_id"];
+const decimalPattern = /^\d+(\.\d+)?$/;
 
 function cleanString(value) {
   return typeof value === "string" ? value.trim() : "";
@@ -85,6 +92,72 @@ function branchUpdates(body, requireAll = false) {
   return Object.fromEntries(fields.map((field) => [field, values[field]]));
 }
 
+function taxUpdates(body, requireAll = false) {
+  if (!hasOnlyFields(body, taxFields)) return null;
+  const values = {
+    tax_code: cleanString(body.tax_code).toUpperCase(),
+    tax_name: cleanString(body.tax_name),
+    tax_type: cleanString(body.tax_type).toUpperCase(),
+    tax_rate: cleanString(body.tax_rate),
+    cess_rate: body.cess_rate === undefined ? "0" : cleanString(body.cess_rate),
+    is_tax_inclusive: body.is_tax_inclusive,
+    effective_from: body.effective_from ? new Date(body.effective_from) : null,
+    effective_to: body.effective_to ? new Date(body.effective_to) : null,
+  };
+  const fields = requireAll ? taxFields : taxFields.filter((field) => body[field] !== undefined);
+
+  if (!fields.length ||
+    (requireAll && (!values.tax_code || !values.tax_name || !values.tax_type || !values.tax_rate || typeof values.is_tax_inclusive !== "boolean" || !values.effective_from)) ||
+    (fields.includes("tax_code") && (!values.tax_code || values.tax_code.length > 40)) ||
+    (fields.includes("tax_name") && (!values.tax_name || values.tax_name.length > 120)) ||
+    (fields.includes("tax_type") && !TAX_TYPES.includes(values.tax_type)) ||
+    (fields.includes("tax_rate") && !decimalPattern.test(values.tax_rate)) ||
+    (fields.includes("cess_rate") && !decimalPattern.test(values.cess_rate)) ||
+    (fields.includes("is_tax_inclusive") && typeof values.is_tax_inclusive !== "boolean") ||
+    (fields.includes("effective_from") && Number.isNaN(values.effective_from?.getTime())) ||
+    (fields.includes("effective_to") && body.effective_to !== null && (!values.effective_to || Number.isNaN(values.effective_to.getTime()))) ||
+    (values.effective_to && values.effective_from && values.effective_to <= values.effective_from)
+  ) return null;
+
+  return Object.fromEntries(fields.map((field) => [field, values[field]]));
+}
+
+function hsnSacUpdates(body, requireAll = false) {
+  if (!hasOnlyFields(body, hsnSacFields)) return null;
+  const values = {
+    code: cleanString(body.code).toUpperCase(),
+    code_type: cleanString(body.code_type).toUpperCase(),
+    description: cleanString(body.description),
+    default_tax_id: body.default_tax_id || "",
+  };
+  const fields = requireAll ? hsnSacFields : hsnSacFields.filter((field) => body[field] !== undefined);
+  if (!fields.length ||
+    (requireAll && (!values.code || !values.code_type || !values.description || !values.default_tax_id)) ||
+    (fields.includes("code") && (!values.code || values.code.length > 20)) ||
+    (fields.includes("code_type") && !HSN_SAC_TYPES.includes(values.code_type)) ||
+    (fields.includes("description") && (!values.description || values.description.length > 500)) ||
+    (fields.includes("default_tax_id") && values.default_tax_id && !mongoose.isObjectIdOrHexString(values.default_tax_id))
+  ) return null;
+  return Object.fromEntries(fields.map((field) => [field, values[field]]));
+}
+
+function taxResponse(tax) {
+  const value = tax.toObject ? tax.toObject() : tax;
+  return { ...value, tax_rate: value.tax_rate?.toString(), cess_rate: value.cess_rate?.toString() };
+}
+
+function hsnSacResponse(record) {
+  const value = record.toObject ? record.toObject() : record;
+  const tax = value.default_tax_id;
+  return {
+    ...value,
+    default_tax_id: tax && typeof tax === "object" ? {
+      ...tax,
+      tax_rate: tax.tax_rate?.toString(),
+    } : tax,
+  };
+}
+
 function requireAdmin(req, res, next) {
   if (req.membership.role !== "admin") {
     return res.status(403).json({ message: "Company admin access required" });
@@ -136,6 +209,24 @@ router.param("branchId", async (req, res, next, branchId) => {
   }
 
   req.branch = branch;
+  next();
+});
+
+router.param("taxId", async (req, res, next, taxId) => {
+  if (!mongoose.isObjectIdOrHexString(taxId)) {
+    return res.status(400).json({ message: "Invalid tax ID" });
+  }
+  const tax = await Tax.findOne({ _id: taxId, company_id: req.company._id });
+  if (!tax) return res.status(404).json({ message: "Tax configuration not found" });
+  req.tax = tax;
+  next();
+});
+
+router.param("hsnSacId", async (req, res, next, hsnSacId) => {
+  if (!mongoose.isObjectIdOrHexString(hsnSacId)) return res.status(400).json({ message: "Invalid HSN/SAC ID" });
+  const hsnSac = await HsnSac.findOne({ _id: hsnSacId, company_id: req.company._id });
+  if (!hsnSac) return res.status(404).json({ message: "HSN/SAC record not found" });
+  req.hsnSac = hsnSac;
   next();
 });
 
@@ -305,6 +396,79 @@ router.patch("/:companyId/branches/:branchId/default", requireAdmin, requireActi
   } finally {
     await session.endSession();
   }
+});
+
+router.get("/:companyId/taxes", async (req, res) => {
+  const taxes = await Tax.find({ company_id: req.company._id }).sort({ tax_name: 1 });
+  return res.json({ taxes: taxes.map(taxResponse) });
+});
+
+router.post("/:companyId/taxes", requireAdmin, requireActiveCompany, async (req, res) => {
+  const updates = taxUpdates(req.body ?? {}, true);
+  if (!updates) return res.status(400).json({ message: "Enter valid tax details" });
+  const tax = await Tax.create({ ...updates, company_id: req.company._id });
+  return res.status(201).json({ tax: taxResponse(tax) });
+});
+
+router.patch("/:companyId/taxes/:taxId", requireAdmin, requireActiveCompany, async (req, res) => {
+  const updates = taxUpdates(req.body ?? {});
+  if (!updates) return res.status(400).json({ message: "Enter valid tax fields to update" });
+  Object.assign(req.tax, updates);
+  if (req.tax.effective_to && req.tax.effective_to <= req.tax.effective_from) return res.status(400).json({ message: "effective_to must be after effective_from" });
+  await req.tax.save();
+  return res.json({ tax: taxResponse(req.tax) });
+});
+
+router.patch("/:companyId/taxes/:taxId/status", requireAdmin, requireActiveCompany, async (req, res) => {
+  if (!hasOnlyFields(req.body, ["is_active"]) || typeof req.body.is_active !== "boolean") return res.status(400).json({ message: "is_active must be a boolean" });
+  if (!req.body.is_active && req.tax.is_default) req.tax.is_default = false;
+  req.tax.is_active = req.body.is_active;
+  await req.tax.save();
+  return res.json({ tax: taxResponse(req.tax) });
+});
+
+router.patch("/:companyId/taxes/:taxId/default", requireAdmin, requireActiveCompany, async (req, res) => {
+  if (!hasOnlyFields(req.body ?? {}, [])) return res.status(400).json({ message: "This action does not accept request fields" });
+  if (!req.tax.is_active) return res.status(409).json({ message: "An inactive tax cannot be the default" });
+  const session = await mongoose.startSession();
+  let tax;
+  try {
+    await session.withTransaction(async () => {
+      await Tax.updateMany({ company_id: req.company._id, is_default: true }, { $set: { is_default: false } }, { session });
+      tax = await Tax.findOneAndUpdate({ _id: req.tax._id, is_active: true }, { $set: { is_default: true } }, { returnDocument: "after", session });
+      if (!tax) throw Object.assign(new Error("An inactive tax cannot be the default"), { status: 409 });
+    });
+    return res.json({ tax: taxResponse(tax) });
+  } finally { await session.endSession(); }
+});
+
+router.get("/:companyId/hsn-sac", async (req, res) => {
+  const hsnSacs = await HsnSac.find({ company_id: req.company._id }).populate("default_tax_id", "tax_code tax_name tax_rate").sort({ code_type: 1, code: 1 });
+  return res.json({ hsn_sacs: hsnSacs.map(hsnSacResponse) });
+});
+
+router.post("/:companyId/hsn-sac", requireAdmin, requireActiveCompany, async (req, res) => {
+  const updates = hsnSacUpdates(req.body ?? {}, true);
+  if (!updates) return res.status(400).json({ message: "Enter valid HSN/SAC details" });
+  if (!await Tax.exists({ _id: updates.default_tax_id, company_id: req.company._id })) return res.status(400).json({ message: "Default tax must belong to this company" });
+  const hsnSac = await HsnSac.create({ ...updates, company_id: req.company._id });
+  return res.status(201).json({ hsn_sac: hsnSac });
+});
+
+router.patch("/:companyId/hsn-sac/:hsnSacId", requireAdmin, requireActiveCompany, async (req, res) => {
+  const updates = hsnSacUpdates(req.body ?? {});
+  if (!updates) return res.status(400).json({ message: "Enter valid HSN/SAC fields to update" });
+  if (updates.default_tax_id && !await Tax.exists({ _id: updates.default_tax_id, company_id: req.company._id })) return res.status(400).json({ message: "Default tax must belong to this company" });
+  Object.assign(req.hsnSac, updates);
+  await req.hsnSac.save();
+  return res.json({ hsn_sac: req.hsnSac });
+});
+
+router.patch("/:companyId/hsn-sac/:hsnSacId/status", requireAdmin, requireActiveCompany, async (req, res) => {
+  if (!hasOnlyFields(req.body, ["is_active"]) || typeof req.body.is_active !== "boolean") return res.status(400).json({ message: "is_active must be a boolean" });
+  req.hsnSac.is_active = req.body.is_active;
+  await req.hsnSac.save();
+  return res.json({ hsn_sac: req.hsnSac });
 });
 
 router.use((error, _req, res, next) => {

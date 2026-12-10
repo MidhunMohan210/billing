@@ -5,6 +5,8 @@ import Register from "@/pages/auth/Register";
 import Dashboard, { PlaceholderScreen } from "@/pages/Dashboard";
 import CompanyMaster from "@/pages/masters/CompanyMaster";
 import BranchMaster from "@/pages/masters/BranchMaster";
+import TaxMaster from "@/pages/masters/TaxMaster";
+import HsnSacMaster from "@/pages/masters/HsnSacMaster";
 import ProtectedRoute from "@/routes/ProtectedRoute";
 
 function CompanyRoute() {
@@ -15,6 +17,16 @@ function CompanyRoute() {
 function BranchRoute() {
   const { selectedCompany, branches, selectedBranchId } = useOutletContext();
   return <BranchMaster selectedCompany={selectedCompany} branches={branches} selectedBranchId={selectedBranchId} />;
+}
+
+function TaxRoute() {
+  const { selectedCompany } = useOutletContext();
+  return <TaxMaster selectedCompany={selectedCompany} />;
+}
+
+function HsnSacRoute() {
+  const { selectedCompany } = useOutletContext();
+  return <HsnSacMaster selectedCompany={selectedCompany} />;
 }
 
 function MasterPlaceholderRoute() {
@@ -42,6 +54,8 @@ export default function AppRoutes({ isAuthenticated, user, onAuth, onLogout }) {
           <Route path="masters" element={<CompanyRoute />} />
           <Route path="masters/company/*" element={<CompanyRoute />} />
           <Route path="masters/branch/*" element={<BranchRoute />} />
+          <Route path="masters/tax/*" element={<TaxRoute />} />
+          <Route path="masters/hsn-sac/*" element={<HsnSacRoute />} />
           <Route path="masters/:master/*" element={<MasterPlaceholderRoute />} />
           <Route path=":section/*" element={<ModulePlaceholderRoute />} />
         </Route>

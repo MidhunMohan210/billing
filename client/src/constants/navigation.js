@@ -18,6 +18,7 @@ export const MASTER_ITEMS = [
   { id: "category", label: "Category", title: "Categories", description: "Company-wide product categories shared across branches.", emptyName: "categories" },
   { id: "brand", label: "Brand", title: "Brands", description: "Company-wide brands shared across branches.", emptyName: "brands" },
   { id: "tax", label: "Tax", title: "Taxes", description: "Tax configurations for the selected company.", emptyName: "taxes" },
+  { id: "hsn-sac", label: "HSN/SAC", title: "HSN/SAC codes", description: "Approved goods HSN and service SAC codes for the selected company.", emptyName: "HSN/SAC records" },
   { id: "price-level", label: "Price Level", title: "Price levels", description: "Selling price levels shared across branches.", emptyName: "price levels" },
   { id: "party", label: "Party", title: "Parties", description: "Customers and suppliers in one company-wide catalog.", emptyName: "parties" },
   { id: "payment-account", label: "Payment Account", title: "Payment accounts", description: "Cash, bank, and UPI accounts with branch access.", emptyName: "payment accounts" },

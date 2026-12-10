@@ -125,3 +125,17 @@ it.each([
   expect(await screen.findByRole("heading", { name: heading })).toBeInTheDocument();
   expect(screen.getByTestId("route-path")).toHaveTextContent(path);
 });
+
+it("renders the HSN/SAC master at its protected route", async () => {
+  renderApp("/dashboard/masters/hsn-sac", (config) => {
+    if (config.url === "/api/auth/me") return Promise.resolve(response(config, { user: { id: "user-1", name: "Asha" } }));
+    if (config.url === "/api/companies") return Promise.resolve(response(config, { companies: [{ _id: "company-a", company_name: "Acme", is_active: true, role: "admin" }] }));
+    if (config.url === "/api/companies/company-a/branches") return Promise.resolve(response(config, { branches: [{ _id: "branch-a", branch_name: "Main", is_default: true, is_active: true }] }));
+    if (config.url === "/api/companies/company-a/hsn-sac") return Promise.resolve(response(config, { hsn_sacs: [] }));
+    if (config.url === "/api/companies/company-a/taxes") return Promise.resolve(response(config, { taxes: [] }));
+    throw new Error(`Unexpected request: ${config.url}`);
+  });
+
+  expect(await screen.findByRole("heading", { name: "HSN/SAC" })).toBeInTheDocument();
+  expect(screen.getByTestId("route-path")).toHaveTextContent("/dashboard/masters/hsn-sac");
+});

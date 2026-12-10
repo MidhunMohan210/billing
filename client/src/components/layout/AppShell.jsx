@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   BadgeIndianRupee,
+  Barcode,
   BarChart3,
   Building2,
   ChevronDown,
@@ -34,6 +35,7 @@ const MASTER_ICONS = {
   category: Layers3,
   brand: Tags,
   tax: Percent,
+  "hsn-sac": Barcode,
   "price-level": BadgeIndianRupee,
   party: Users,
   "payment-account": Wallet,

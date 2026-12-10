@@ -4,6 +4,8 @@ import { createApp } from "./app.js";
 import Branch from "./models/Branch.js";
 import Company from "./models/Company.js";
 import CompanyUser from "./models/CompanyUser.js";
+import Tax from "./models/Tax.js";
+import HsnSac from "./models/HsnSac.js";
 import User from "./models/User.js";
 import UserSession from "./models/UserSession.js";
 
@@ -25,6 +27,8 @@ async function start() {
     Company.init(),
     Branch.init(),
     CompanyUser.init(),
+    Tax.init(),
+    HsnSac.init(),
   ]);
   console.log("MongoDB connected");
 

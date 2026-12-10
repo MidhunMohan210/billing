@@ -4,6 +4,8 @@ import { MongoMemoryReplSet } from "mongodb-memory-server";
 import Branch from "../src/models/Branch.js";
 import Company from "../src/models/Company.js";
 import CompanyUser from "../src/models/CompanyUser.js";
+import HsnSac from "../src/models/HsnSac.js";
+import Tax from "../src/models/Tax.js";
 import User from "../src/models/User.js";
 import UserSession from "../src/models/UserSession.js";
 
@@ -51,6 +53,8 @@ beforeAll(async () => {
     Company.init(),
     Branch.init(),
     CompanyUser.init(),
+    Tax.init(),
+    HsnSac.init(),
   ]);
 });
 

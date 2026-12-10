@@ -48,7 +48,7 @@ export function StatusActionMenu({ record, disabled = false, disabledReason, onS
       ref={triggerRef}
       variant="ghost"
       size="icon-sm"
-      aria-label={`More actions for ${record.company_name ?? record.branch_name}`}
+      aria-label={`More actions for ${record.company_name ?? record.branch_name ?? record.tax_name}`}
       aria-haspopup="menu"
       aria-expanded={open}
       onClick={() => setOpen((current) => !current)}
